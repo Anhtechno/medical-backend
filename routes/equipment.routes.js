@@ -9,17 +9,26 @@ const cfg = require('../config/usage');
 const { todayVN, addDays, isValidDateStr, createdDateOf } = require('../utils/dateVN');
 const { loadLoggedWeeks, decorateEquipment, isLocked } = require('../utils/usageStatus');
 const { buildEquipmentSearchFilter, escapeRegex } = require('../utils/search');
+const { resolveDates, parseHours, fillDevice, newSummary } = require('../utils/usageFill');
+const { isValidCategory, publicCategories } = require('../utils/category');
 
 // Chỉ nhận các trường thông tin thiết bị hợp lệ (không cho client tự gán _id, usageHistory, department...)
-const EQUIPMENT_FIELDS = ['name', 'serial', 'manufacturer', 'accessories', 'year', 'status', 'description', 'image'];
+const EQUIPMENT_FIELDS = ['name', 'serial', 'manufacturer', 'accessories', 'year', 'status', 'description', 'image', 'category'];
 const VALID_STATUS = ['active', 'maintenance', 'inactive'];
 function pickEquipmentFields(src = {}) {
     const out = {};
     for (const k of EQUIPMENT_FIELDS) if (src[k] !== undefined) out[k] = src[k];
+    // Nhóm thiết bị: chỉ nhận mã nhóm hợp lệ, còn lại để trống (= tự nhận diện theo tên)
+    if (out.category !== undefined && !isValidCategory(out.category)) out.category = '';
     return out;
 }
 
 const byNameVi = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+
+// Danh sách nhóm thiết bị (máy thở, monitor, giường...) cho giao diện
+router.get('/api/equipment-categories', authenticateToken, (req, res) => {
+    res.json(publicCategories());
+});
 
 // 8. API QUẢN LÝ THIẾT BỊ
 router.get('/api/departments', authenticateToken, (req, res) => {
@@ -273,22 +282,13 @@ router.post('/api/usage/bulk-fill', authenticateToken, async (req, res) => {
             return res.status(403).json({ message: 'Tài khoản này không được ghi giờ sử dụng.' });
         }
         const { equipmentId, scope = 'one', from, to, hours, mode = 'all', overwrite = false, dryRun = false } = req.body;
-        const today = todayVN();
 
         if (!equipmentId) return res.status(400).json({ message: 'Thiếu thiết bị.' });
         if (!['one', 'department'].includes(scope)) return res.status(400).json({ message: 'Phạm vi áp dụng không hợp lệ.' });
-        if (!['all', 'no_sun', 'weekdays'].includes(mode)) return res.status(400).json({ message: 'Kiểu ngày không hợp lệ.' });
-        if (!isValidDateStr(from) || !isValidDateStr(to)) return res.status(400).json({ message: 'Vui lòng chọn khoảng ngày hợp lệ.' });
-        if (from > to) return res.status(400).json({ message: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.' });
-        if (to > today) return res.status(400).json({ message: 'Không thể ghi giờ sử dụng cho ngày chưa đến.' });
-        if (from < cfg.GO_LIVE_DATE && req.user.role !== 'admin') {
-            return res.status(400).json({ message: `Chỉ được ghi từ ngày ${cfg.GO_LIVE_DATE.split('-').reverse().join('/')} (thời điểm bắt đầu áp dụng phần mềm).` });
-        }
-        const h = Number(hours);
-        if (hours === undefined || hours === null || hours === '' || !Number.isFinite(h) || h < 0 || h > 24) {
-            return res.status(400).json({ message: 'Số giờ sử dụng phải là số từ 0 đến 24.' });
-        }
-        const value = Math.round(h * 100) / 100;
+        const range = resolveDates({ from, to, mode }, req.user.role);
+        if (range.error) return res.status(400).json({ message: range.error });
+        const value = parseHours(hours);
+        if (value === null) return res.status(400).json({ message: 'Số giờ sử dụng phải là số từ 0 đến 24.' });
 
         const anchor = await Equipment.findById(equipmentId);
         if (!anchor) return res.status(404).json({ message: 'Không tìm thấy thiết bị.' });
@@ -303,41 +303,10 @@ router.post('/api/usage/bulk-fill', authenticateToken, async (req, res) => {
             return res.status(403).json({ message: cfg.LOCKED_MESSAGE, locked: true });
         }
 
-        // Các ngày được chọn (theo kiểu ngày)
-        const dates = [];
-        for (let d = from; d <= to; d = addDays(d, 1)) {
-            const dow = new Date(d + 'T00:00:00Z').getUTCDay(); // 0 = Chủ nhật, 6 = Thứ bảy
-            if (mode === 'no_sun' && dow === 0) continue;
-            if (mode === 'weekdays' && (dow === 0 || dow === 6)) continue;
-            dates.push(d);
-        }
-
-        const summary = { devices: targets.length, lockedDevices: lockedCount, newDays: 0, overwrittenDays: 0, skippedExisting: 0, skippedBeforeCreation: 0 };
-        const now = new Date();
+        const summary = { ...newSummary(), devices: targets.length, lockedDevices: lockedCount };
         for (const eq of targets) {
-            const created = createdDateOf(eq);
-            const byDate = new Map((eq.usageHistory || []).map(x => [x.date, x]));
-            let latest = null;
-            for (const date of dates) {
-                // Ngày trước khi thiết bị được thêm vào hệ thống: không tính là "thiếu" -> không tự điền hàng loạt
-                if (date < created) { summary.skippedBeforeCreation++; continue; }
-                const existing = byDate.get(date);
-                if (existing && !overwrite) { summary.skippedExisting++; continue; }
-                if (!dryRun) {
-                    if (existing) {
-                        existing.hours = value; existing.backfilled = date < today;
-                        existing.loggedBy = req.user.username; existing.loggedAt = now;
-                    } else {
-                        eq.usageHistory.push({ date, hours: value, backfilled: date < today, loggedBy: req.user.username, loggedAt: now });
-                    }
-                }
-                if (existing) summary.overwrittenDays++; else summary.newDays++;
-                latest = date;
-            }
-            if (!dryRun && latest) {
-                if (latest >= (eq.lastLogDate || '')) { eq.dailyUsage = value; eq.lastLogDate = latest; }
-                await eq.save();
-            }
+            const changed = fillDevice(eq, range.dates, value, { overwrite, dryRun, username: req.user.username }, summary);
+            if (changed) await eq.save();
         }
 
         const written = summary.newDays + summary.overwrittenDays;

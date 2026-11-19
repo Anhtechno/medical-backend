@@ -5,6 +5,7 @@
 //  - loggedWeeks : các tuần (trong phạm vi cho phép ghi bù) đã có nhật ký
 const UsageLog = require('../models/UsageLog');
 const cfg = require('../config/usage');
+const { effectiveCategory } = require('./category');
 const {
     todayVN, addDays, currentWeekStart, weekEndOf, weekStartOf, createdDateOf, weekStartOfLog, startInstant
 } = require('./dateVN');
@@ -76,6 +77,7 @@ function decorateEquipment(eq, loggedWeeksSet) {
     return {
         ...rest,
         dailyUsage,
+        categoryKey: effectiveCategory(eq), // nhóm thực tế (đã gán hoặc tự nhận diện)
         locked, // true: thiết bị đang "Ngừng hoạt động" -> Khoa tạm thời không ghi được
         // Thiết bị đang bị khóa thì không nhắc "còn thiếu"
         needsLog: locked ? false : st.needsLog,

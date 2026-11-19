@@ -5,6 +5,8 @@ const equipmentSchema = new mongoose.Schema({
     serial: { type: String, required: true, unique: true },
     manufacturer: String, accessories: String, year: String, status: String,
     description: String, image: String, department: { type: String, required: true },
+    // Nhóm thiết bị (máy thở, monitor, giường...). Để trống = tự nhận diện theo tên (xem config/categories.js)
+    category: { type: String, default: '' },
 
     dailyUsage: { type: Number, default: 0, min: 0, max: 24 },
     lastLogDate: { type: String, default: '' }, // Lưu ngày cập nhật cuối (dạng YYYY-MM-DD)

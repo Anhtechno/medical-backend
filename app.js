@@ -78,6 +78,8 @@
             maintenanceView: document.getElementById('maintenance-view-container'),
             dashboardView: document.getElementById('dashboard-view-container'),
             profileView: document.getElementById('profile-view-container'),
+            statsView: document.getElementById('stats-view-container'),
+            usageReportView: document.getElementById('usage-report-view-container'),
             usersView: document.getElementById('users-view-container'),
             usersTableBody: document.getElementById('users-table-body'),
             techniciansView: document.getElementById('technicians-view-container'),
@@ -242,6 +244,8 @@ if (response.status === 403) {
                 const response = await fetchWithAuth(`${API_BASE_URL}/api/departments`);
                 if (!response.ok) throw new Error('Không thể tải danh sách khoa');
                 departments = await response.json();
+                await loadEquipmentCategories();
+                applyRoleVisibility();
                 populateDepartmentDropdown();
                 let firstDeptKey = (userProfile.role === 'user') ? userProfile.departmentKey : Object.keys(departments)[0];
                 if (firstDeptKey) {
@@ -379,7 +383,7 @@ if (response.status === 403) {
 
         row.innerHTML = `
             <td><img src="${escapeHtml(item.image || 'https://via.placeholder.com/60x60?text=N/A')}" class="equipment-image" alt="${sName}"></td>
-            <td>${sName}</td>
+            <td>${sName}${categoryTag(item.categoryKey)}</td>
             <td>${sSerial}</td> 
             ${isGlobalSearch ? `<td>${escapeHtml(departments[itemDept] || 'N/A')}</td>` : ''} 
             <td>${escapeHtml(item.manufacturer || 'N/A')}</td>
@@ -568,6 +572,7 @@ if (response.status === 403) {
                 name: document.getElementById('equipmentName').value, serial: serialNumber, manufacturer: document.getElementById('manufacturer').value,
                 accessories: document.getElementById('accessories').value, year: document.getElementById('purchaseDate').value,
                 status: document.getElementById('status').value, description: document.getElementById('description').value,
+                category: document.getElementById('equipmentCategory').value,
             };
             // Chỉ gửi ảnh khi có ảnh thật (tránh xóa mất ảnh cũ khi sửa thiết bị mà không đổi ảnh)
             const previewSrc = document.getElementById('imagePreview').getAttribute('src') || '';
@@ -751,6 +756,7 @@ if (response.status === 403) {
             'Số Serial': item.serial,
             'Hãng Sản Xuất': item.manufacturer,
             'Khoa/Phòng': departments[item.department] || 'N/A',
+            'Nhóm thiết bị': categoryLabel(item.categoryKey),
             'Năm Sử Dụng': item.year,
             'Tình Trạng': statusMap[item.status] || 'Không rõ',
             'Phụ Kiện': item.accessories || '',
@@ -789,6 +795,7 @@ if (response.status === 403) {
                 document.getElementById('purchaseDate').value = itemData.year;
                 document.getElementById('status').value = itemData.status;
                 document.getElementById('description').value = itemData.description;
+                document.getElementById('equipmentCategory').value = itemData.category || '';
                 if (itemData.image) { document.getElementById('imagePreview').src = itemData.image; document.getElementById('imagePreview').style.display = 'block'; }
             } else {
                 document.getElementById('modalTitle').textContent = 'Thêm Thiết Bị Mới';
@@ -844,6 +851,8 @@ if (response.status === 403) {
         if (viewName === 'reports') renderReportsView();
         if (viewName === 'userDashboard') renderUserDashboard();
         if (viewName === 'technicians') renderTechniciansView();
+        if (viewName === 'stats') renderStatsView();
+        if (viewName === 'usageReport') renderUsageReportView();
     }
 }
         
@@ -2837,7 +2846,8 @@ document.getElementById('duMonthSelect').addEventListener('change', (e) => setDu
 document.getElementById('duPrevMonth').addEventListener('click', () => { const m = duMonths(); setDuMonth(m[Math.max(0, m.indexOf(du.month) - 1)]); });
 document.getElementById('duNextMonth').addEventListener('click', () => { const m = duMonths(); setDuMonth(m[Math.min(m.length - 1, m.indexOf(du.month) + 1)]); });
 document.getElementById('duRange').addEventListener('input', () => { du.dirty = true; updateDuEditor(); });
-document.querySelector('.du-quick').addEventListener('click', (e) => {
+// Chỉ nút nhanh của ô chỉnh 1 ngày (trước đây chọn nhầm nút của phần ghi hàng loạt nên bấm 0h/4h/8h... không có tác dụng)
+document.querySelector('#dailyUsageModal .du-editor .du-quick').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-h]');
     if (!btn) return;
     document.getElementById('duRange').value = btn.dataset.h;
@@ -3437,6 +3447,712 @@ function updateUserUIByRole() {
     // Gọi hàm load lịch sử ngay khi script chạy
     initChat();
 
+
+// =====================================================================
+// NHÓM THIẾT BỊ (máy thở, máy gây mê, monitor, giường...)
+// =====================================================================
+let equipmentCategories = [];
+let categoryMap = {};
+const STATUS_TEXT = { active: 'Hoạt động', maintenance: 'Bảo trì', inactive: 'Ngừng HĐ' };
+
+async function loadEquipmentCategories() {
+    try {
+        const res = await fetchWithAuth(`${API_BASE_URL}/api/equipment-categories`);
+        if (!res.ok) return;
+        equipmentCategories = await res.json();
+        categoryMap = Object.fromEntries(equipmentCategories.map(c => [c.key, c]));
+        const sel = document.getElementById('equipmentCategory');
+        if (sel) {
+            sel.innerHTML = '<option value="">Tự nhận diện theo tên</option>' +
+                equipmentCategories.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join('');
+        }
+    } catch (e) { console.warn('Không tải được danh sách nhóm thiết bị', e); }
+}
+function categoryLabel(key) { return (categoryMap[key] || categoryMap.khac || { label: 'Khác' }).label; }
+function categoryIcon(key) { return (categoryMap[key] || categoryMap.khac || { icon: 'fa-box' }).icon; }
+function categoryTag(key) {
+    if (!key || !equipmentCategories.length) return '';
+    return `<span class="cat-tag"><i class="fas ${escapeHtml(categoryIcon(key))}"></i> ${escapeHtml(categoryLabel(key))}</span>`;
+}
+
+// Ẩn/hiện các nút theo vai trò (trước đây Khoa vẫn thấy nút "Thêm thiết bị", "Nhập Excel" dù không dùng được)
+function applyRoleVisibility() {
+    const isAdmin = userProfile.role === 'admin';
+    const canLogUsage = userProfile.role === 'admin' || userProfile.role === 'user';
+    ['addEquipmentBtn', 'importExcelBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = isAdmin ? '' : 'none'; });
+    ['groupUsageOpenBtn', 'urGroupBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = canLogUsage ? '' : 'none'; });
+}
+
+// Gợi ý nhóm đang tự nhận diện khi mở form sửa thiết bị
+(function patchOpenModalHint() {
+    const hint = document.getElementById('equipmentCategoryHint');
+    const catSel = document.getElementById('equipmentCategory');
+    if (!hint || !catSel) return;
+    const update = (item) => {
+        hint.textContent = (item && !item.category && item.categoryKey)
+            ? `Đang tự nhận diện là: ${categoryLabel(item.categoryKey)}` : 'Để trống: hệ thống tự xếp nhóm theo tên thiết bị.';
+    };
+    dom.equipmentTableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('.edit-btn');
+        if (!btn) return;
+        setTimeout(() => update(currentDisplayedData.find(i => i.serial === btn.dataset.serial)), 0);
+    }, true);
+    dom.addEquipmentBtn.addEventListener('click', () => update(null));
+})();
+
+// Danh sách khoa cho các ô chọn (admin/kỹ sư)
+function fillDeptSelect(sel, { includeAll = false, value = '' } = {}) {
+    const opts = Object.keys(departments).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(departments[k])}</option>`);
+    sel.innerHTML = (includeAll ? '<option value="all">Toàn viện (tất cả khoa)</option>' : '') + opts.join('');
+    if (value && [...sel.options].some(o => o.value === value)) sel.value = value;
+}
+const fmtNum = (n) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+const fmtVNDate = (s) => s ? s.split('-').reverse().join('/') : '';
+
+// =====================================================================
+// 1) THỐNG KÊ THIẾT BỊ THEO NHÓM
+// =====================================================================
+let statsData = null;
+let statsDetailCat = null;
+
+async function renderStatsView() {
+    const scopeSel = document.getElementById('statsScope');
+    if (userProfile.role === 'user') {
+        scopeSel.style.display = 'none';
+    } else if (!scopeSel.options.length) {
+        fillDeptSelect(scopeSel, { includeAll: true, value: 'all' });
+    }
+    await loadStats();
+}
+
+async function loadStats() {
+    const scope = userProfile.role === 'user' ? '' : document.getElementById('statsScope').value;
+    const grid = document.getElementById('statsGrid');
+    grid.innerHTML = '<p class="st-empty">Đang tải thống kê...</p>';
+    try {
+        const res = await fetchWithAuth(`${API_BASE_URL}/api/stats/equipment?dept=${encodeURIComponent(scope || 'all')}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không thể tải thống kê.');
+        statsData = data;
+        renderStatsOverall();
+        renderStatsGrid();
+        renderStatsMatrix();
+    } catch (error) {
+        grid.innerHTML = '';
+        handleApiError(error, 'Tải thống kê thiết bị');
+    }
+}
+
+function renderStatsOverall() {
+    const o = statsData.overall;
+    document.getElementById('statsSubtitle').innerHTML =
+        `Phạm vi: <b>${escapeHtml(statsData.scopeName)}</b> — ${statsData.categories.length} nhóm thiết bị. Bấm vào từng nhóm để xem chi tiết theo loại máy, theo khoa và danh sách thiết bị.`;
+    document.getElementById('statsOverall').innerHTML = `
+        <div class="stat-card total"><h3>Tổng thiết bị</h3><div class="value">${fmtNum(o.total)}</div></div>
+        <div class="stat-card active"><h3>Đang hoạt động</h3><div class="value">${fmtNum(o.active)}</div></div>
+        <div class="stat-card maintenance"><h3>Bảo trì</h3><div class="value">${fmtNum(o.maintenance)}</div></div>
+        <div class="stat-card inactive"><h3>Ngừng hoạt động</h3><div class="value">${fmtNum(o.inactive)}</div></div>`;
+}
+
+function statusBar(c) {
+    const t = c.total || 1;
+    const seg = (cls, n, label) => n ? `<span class="${cls}" style="width:${(n / t * 100).toFixed(2)}%" title="${label}: ${n}"></span>` : '';
+    return `<div class="st-bar" role="img" aria-label="${c.active} hoạt động, ${c.maintenance} bảo trì, ${c.inactive} ngừng">${seg('ok', c.active, 'Hoạt động')}${seg('warn', c.maintenance, 'Bảo trì')}${seg('bad', c.inactive, 'Ngừng hoạt động')}</div>`;
+}
+
+function renderStatsGrid() {
+    const grid = document.getElementById('statsGrid');
+    const q = normalizeVN(document.getElementById('statsFilter').value.trim());
+    const cats = statsData.categories.filter(c => !q || normalizeVN(c.label).includes(q) || c.models.some(m => normalizeVN(m.name).includes(q)));
+    if (!cats.length) {
+        grid.innerHTML = `<p class="st-empty">${statsData.overall.total ? 'Không có nhóm nào khớp từ khóa.' : 'Chưa có thiết bị nào.'}</p>`;
+        return;
+    }
+    grid.innerHTML = cats.map(c => {
+        const top = c.models.slice(0, 3).map(m => `<li><span>${escapeHtml(m.name)}</span><b>${m.total}</b></li>`).join('');
+        const more = c.models.length > 3 ? `<li class="more">+ ${c.models.length - 3} loại khác</li>` : '';
+        return `
+        <button type="button" class="st-card${c.key === 'khac' ? ' other' : ''}" data-cat="${escapeHtml(c.key)}">
+            <div class="st-card-head"><span class="st-ico"><i class="fas ${escapeHtml(c.icon)}"></i></span><span class="st-name">${escapeHtml(c.label)}</span></div>
+            <div class="st-total">${fmtNum(c.total)} <small>thiết bị</small></div>
+            ${statusBar(c)}
+            <div class="st-counts"><span><i class="st-dot ok"></i>${c.active} hoạt động</span><span><i class="st-dot warn"></i>${c.maintenance} bảo trì</span><span><i class="st-dot bad"></i>${c.inactive} ngừng</span></div>
+            <ul class="st-models">${top}${more}</ul>
+        </button>`;
+    }).join('');
+}
+
+function renderStatsMatrix() {
+    const sec = document.getElementById('statsMatrixSection');
+    const table = document.getElementById('statsMatrix');
+    if (statsData.scope !== 'all' || statsData.byDepartment.length < 2) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    const cats = statsData.categories;
+    const head = `<thead><tr><th class="sticky">Khoa / Phòng</th>${cats.map(c => `<th title="${escapeHtml(c.label)}"><i class="fas ${escapeHtml(c.icon)}"></i><span>${escapeHtml(c.label)}</span></th>`).join('')}<th>Tổng</th></tr></thead>`;
+    const max = Math.max(1, ...statsData.byDepartment.flatMap(d => Object.values(d.categories)));
+    const rows = statsData.byDepartment.map(d => `<tr><th class="sticky">${escapeHtml(d.name)}</th>${cats.map(c => {
+        const n = d.categories[c.key] || 0;
+        return n ? `<td><button type="button" class="st-cell" data-cat="${escapeHtml(c.key)}" data-dept="${escapeHtml(d.key)}" style="--a:${(0.08 + 0.5 * n / max).toFixed(2)}">${n}</button></td>` : '<td class="zero"></td>';
+    }).join('')}<td class="tot">${d.total}</td></tr>`).join('');
+    const foot = `<tfoot><tr><th class="sticky">Toàn viện</th>${cats.map(c => `<td class="tot">${c.total}</td>`).join('')}<td class="tot">${statsData.overall.total}</td></tr></tfoot>`;
+    table.innerHTML = head + '<tbody>' + rows + '</tbody>' + foot;
+}
+
+function openStatsDetail(catKey, tab = 'models', deptKey = null) {
+    const c = statsData.categories.find(x => x.key === catKey);
+    if (!c) return;
+    statsDetailCat = { ...c, deptFilter: deptKey };
+    document.getElementById('statsDetailTitle').innerHTML = `<i class="fas ${escapeHtml(c.icon)}"></i> ${escapeHtml(c.label)} — ${fmtNum(c.total)} thiết bị`;
+    document.querySelector('#statsDetailTabs [data-tab="depts"]').style.display = statsData.scope === 'all' ? '' : 'none';
+    document.getElementById('statsDetailModal').style.display = 'flex';
+    showStatsDetailTab(tab);
+}
+
+async function showStatsDetailTab(tab) {
+    const c = statsDetailCat;
+    document.querySelectorAll('#statsDetailTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    const body = document.getElementById('statsDetailBody');
+    if (tab === 'models') {
+        body.innerHTML = `<div class="table-scroll"><table class="ur-table"><thead><tr><th>Tên / loại thiết bị</th><th>Hãng</th><th class="num">Tổng</th><th class="num">Hoạt động</th><th class="num">Bảo trì</th><th class="num">Ngừng</th></tr></thead><tbody>${
+            c.models.map(m => `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.manufacturers.join(', ') || '—')}</td><td class="num"><b>${m.total}</b></td><td class="num">${m.active}</td><td class="num">${m.maintenance}</td><td class="num">${m.inactive}</td></tr>`).join('')
+        }</tbody></table></div>`;
+    } else if (tab === 'depts') {
+        body.innerHTML = `<div class="table-scroll"><table class="ur-table"><thead><tr><th>Khoa / Phòng</th><th class="num">Số thiết bị</th></tr></thead><tbody>${
+            c.departments.map(d => `<tr><td>${escapeHtml(d.name)}</td><td class="num"><b>${d.total}</b></td></tr>`).join('')
+        }</tbody></table></div>`;
+    } else {
+        body.innerHTML = '<p class="st-empty">Đang tải danh sách...</p>';
+        try {
+            const scope = c.deptFilter || (userProfile.role === 'user' ? '' : statsData.scope);
+            const res = await fetchWithAuth(`${API_BASE_URL}/api/stats/equipment/items?dept=${encodeURIComponent(scope || 'all')}&category=${encodeURIComponent(c.key)}`);
+            const items = await res.json().catch(() => []);
+            if (!res.ok) throw new Error(items.message || 'Không tải được danh sách.');
+            const isAdmin = userProfile.role === 'admin';
+            const catOptions = (cur, auto) => `<option value=""${auto ? ' selected' : ''}>Tự nhận diện</option>` +
+                equipmentCategories.map(k => `<option value="${escapeHtml(k.key)}"${!auto && k.key === cur ? ' selected' : ''}>${escapeHtml(k.label)}</option>`).join('');
+            body.innerHTML = (c.deptFilter ? `<p class="st-hint">Đang lọc theo: <b>${escapeHtml(departments[c.deptFilter] || c.deptFilter)}</b></p>` : '') +
+                (isAdmin ? '<p class="st-hint">Admin có thể đổi nhóm của từng thiết bị ngay tại cột "Nhóm" nếu hệ thống xếp chưa đúng.</p>' : '') +
+                `<div class="table-scroll"><table class="ur-table"><thead><tr><th>Thiết bị</th><th>Serial</th>${scope === 'all' || !scope && userProfile.role !== 'user' ? '<th>Khoa</th>' : ''}<th>Tình trạng</th>${isAdmin ? '<th>Nhóm</th>' : ''}</tr></thead><tbody>${
+                    items.map(it => `<tr><td>${escapeHtml(it.name)}</td><td>${escapeHtml(it.serial)}</td>${scope === 'all' || !scope && userProfile.role !== 'user' ? `<td>${escapeHtml(it.departmentName)}</td>` : ''}<td><span class="status ${escapeHtml(it.status)}">${STATUS_TEXT[it.status] || 'Không rõ'}</span></td>${
+                        isAdmin ? `<td><select class="st-cat-select" data-id="${escapeHtml(it._id)}">${catOptions(it.categoryKey, it.categoryAuto)}</select></td>` : ''}</tr>`).join('') || '<tr><td colspan="5" style="text-align:center">Không có thiết bị.</td></tr>'
+                }</tbody></table></div>`;
+        } catch (error) {
+            body.innerHTML = '';
+            handleApiError(error, 'Tải danh sách thiết bị');
+        }
+    }
+}
+
+document.getElementById('statsScope').addEventListener('change', loadStats);
+document.getElementById('statsFilter').addEventListener('input', () => { if (statsData) renderStatsGrid(); });
+document.getElementById('statsGrid').addEventListener('click', (e) => {
+    const card = e.target.closest('.st-card');
+    if (card) openStatsDetail(card.dataset.cat);
+});
+document.getElementById('statsMatrix').addEventListener('click', (e) => {
+    const cell = e.target.closest('.st-cell');
+    if (cell) openStatsDetail(cell.dataset.cat, 'items', cell.dataset.dept);
+});
+document.getElementById('statsDetailTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tab]');
+    if (b) showStatsDetailTab(b.dataset.tab);
+});
+document.getElementById('statsDetailBody').addEventListener('change', async (e) => {
+    const sel = e.target.closest('.st-cat-select');
+    if (!sel) return;
+    sel.disabled = true;
+    try {
+        const res = await fetchWithAuth(`${API_BASE_URL}/api/equipment-category/${sel.dataset.id}`, { method: 'PUT', body: JSON.stringify({ category: sel.value }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không đổi được nhóm.');
+        showToast(data.message);
+        statsNeedsReload = true;
+    } catch (error) {
+        handleApiError(error, 'Đổi nhóm thiết bị');
+    } finally { sel.disabled = false; }
+});
+let statsNeedsReload = false;
+function closeStatsDetail() {
+    document.getElementById('statsDetailModal').style.display = 'none';
+    if (statsNeedsReload) { statsNeedsReload = false; loadStats(); }
+}
+document.getElementById('closeStatsDetailBtn').addEventListener('click', closeStatsDetail);
+document.getElementById('statsDetailModal').addEventListener('click', (e) => { if (e.target.id === 'statsDetailModal') closeStatsDetail(); });
+
+document.getElementById('statsExportBtn').addEventListener('click', () => {
+    if (!statsData) return;
+    const wb = XLSX.utils.book_new();
+    const autoWidth = (rows) => Object.keys(rows[0] || {}).map(h => ({ wch: Math.min(60, Math.max(h.length, ...rows.map(r => String(r[h] ?? '').length)) + 2) }));
+    const addSheet = (rows, name) => { if (!rows.length) return; const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = autoWidth(rows); XLSX.utils.book_append_sheet(wb, ws, name); };
+    addSheet(statsData.categories.map(c => ({ 'Nhóm thiết bị': c.label, 'Tổng': c.total, 'Hoạt động': c.active, 'Bảo trì': c.maintenance, 'Ngừng hoạt động': c.inactive })), 'Theo nhóm');
+    addSheet(statsData.categories.flatMap(c => c.models.map(m => ({ 'Nhóm thiết bị': c.label, 'Tên / loại thiết bị': m.name, 'Hãng': m.manufacturers.join(', '), 'Tổng': m.total, 'Hoạt động': m.active, 'Bảo trì': m.maintenance, 'Ngừng hoạt động': m.inactive }))), 'Theo loại máy');
+    if (statsData.scope === 'all') {
+        addSheet(statsData.byDepartment.map(d => {
+            const row = { 'Khoa / Phòng': d.name };
+            statsData.categories.forEach(c => { row[c.label] = d.categories[c.key] || 0; });
+            row['Tổng'] = d.total;
+            return row;
+        }), 'Khoa x Nhóm');
+    }
+    const name = normalizeVN(statsData.scopeName).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    XLSX.writeFile(wb, `Thong-ke-thiet-bi_${name}_${vnTodayStr()}.xlsx`);
+});
+
+// =====================================================================
+// 2) GHI GIỜ SỬ DỤNG THEO NHÓM (có ngoại trừ / giờ riêng từng máy)
+// =====================================================================
+const gu = { items: [], dept: null, mode: 'one', loadedDate: null };
+
+function guDateRange() {
+    if (gu.mode === 'one') { const d = document.getElementById('guDate').value; return { from: d, to: d }; }
+    return { from: document.getElementById('guFrom').value, to: document.getElementById('guTo').value };
+}
+
+async function openGroupUsageModal(presetCategory) {
+    if (userProfile.role !== 'user' && userProfile.role !== 'admin') return;
+    const today = vnTodayStr();
+    const deptSel = document.getElementById('guDept');
+    if (userProfile.role === 'user') {
+        document.getElementById('guDeptWrap').style.display = 'none';
+        gu.dept = userProfile.departmentKey;
+    } else {
+        fillDeptSelect(deptSel, { value: gu.dept || dom.departmentSelect.value });
+        gu.dept = deptSel.value;
+    }
+    ['guDate', 'guFrom', 'guTo'].forEach(id => { const el = document.getElementById(id); el.max = today; if (userProfile.role !== 'admin') el.min = GO_LIVE_DATE; });
+    document.getElementById('guDate').value = today;
+    document.getElementById('guFrom').value = addDaysStr(today, -6);
+    document.getElementById('guTo').value = addDaysStr(today, -1) < GO_LIVE_DATE ? today : addDaysStr(today, -1);
+    document.getElementById('guOverwrite').checked = false;
+    setGuMode('one');
+    document.getElementById('groupUsageModal').style.display = 'flex';
+    await loadGroupItems(presetCategory);
+}
+
+async function loadGroupItems(presetCategory) {
+    const list = document.getElementById('guList');
+    list.innerHTML = '<p class="st-empty">Đang tải thiết bị...</p>';
+    const date = gu.mode === 'one' ? document.getElementById('guDate').value : vnTodayStr();
+    try {
+        const res = await fetchWithAuth(`${API_BASE_URL}/api/usage/day?dept=${encodeURIComponent(gu.dept)}&date=${date}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không tải được thiết bị.');
+        const keepCat = presetCategory || document.getElementById('guCategory').value;
+        gu.items = data.items.map(it => ({ ...it, checked: !it.locked, custom: '' }));
+        gu.loadedDate = data.date;
+        // Ô chọn nhóm: chỉ các nhóm khoa đang có, kèm số máy
+        const counts = {};
+        gu.items.forEach(it => { counts[it.categoryKey] = (counts[it.categoryKey] || 0) + 1; });
+        const catSel = document.getElementById('guCategory');
+        const ordered = equipmentCategories.filter(c => counts[c.key]);
+        catSel.innerHTML = ordered.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)} (${counts[c.key]} máy)</option>`).join('') +
+            `<option value="all">Tất cả thiết bị của khoa (${gu.items.length} máy)</option>`;
+        if ([...catSel.options].some(o => o.value === keepCat)) catSel.value = keepCat;
+        renderGroupList();
+    } catch (error) {
+        list.innerHTML = '';
+        handleApiError(error, 'Tải thiết bị theo nhóm');
+    }
+}
+
+function guVisibleItems() {
+    const cat = document.getElementById('guCategory').value;
+    return gu.items.filter(it => cat === 'all' || it.categoryKey === cat);
+}
+
+function renderGroupList() {
+    const list = document.getElementById('guList');
+    const items = guVisibleItems();
+    const common = Number(document.getElementById('guRange').value);
+    const oneDay = gu.mode === 'one';
+    if (!items.length) { list.innerHTML = '<p class="st-empty">Khoa chưa có thiết bị trong nhóm này.</p>'; updateGroupCounter(); return; }
+    list.innerHTML = `<table class="gu-table"><thead><tr><th class="c">Ghi</th><th>Thiết bị</th>${oneDay ? `<th class="num" title="Số giờ đã ghi ngày ${escapeHtml(fmtVNDate(gu.loadedDate))}">Đã ghi</th>` : ''}<th class="num">Giờ riêng</th></tr></thead><tbody>${
+        items.map(it => {
+            const idx = gu.items.indexOf(it);
+            const disabled = it.locked ? ' disabled' : '';
+            const existing = it.hours === null ? '<span class="muted">Chưa ghi</span>' : `<b>${fmtNum(it.hours)}h</b>${it.backfilled ? ' <span class="backfill-tag">bù</span>' : ''}`;
+            return `<tr class="${it.locked ? 'locked' : (!it.checked ? 'excluded' : '')}">
+                <td class="c"><input type="checkbox" class="gu-check" data-i="${idx}"${it.checked ? ' checked' : ''}${disabled} aria-label="Ghi cho ${escapeHtml(it.name)}"></td>
+                <td><div class="gu-name">${escapeHtml(it.name)}</div><div class="gu-sub">${escapeHtml(it.serial)}${it.locked ? ' · <i class="fas fa-lock"></i> Ngừng hoạt động – tạm khóa' : ''}${it.beforeCreation && oneDay ? ' · thêm vào hệ thống sau ngày này' : ''}</div></td>
+                ${oneDay ? `<td class="num">${existing}</td>` : ''}
+                <td class="num"><input type="number" class="gu-custom" data-i="${idx}" min="0" max="24" step="0.5" placeholder="${common}" value="${escapeHtml(it.custom)}"${disabled || (!it.checked ? ' disabled' : '')} aria-label="Giờ riêng cho ${escapeHtml(it.name)}"></td>
+            </tr>`;
+        }).join('')
+    }</tbody></table>`;
+    updateGroupCounter();
+}
+
+function updateGroupCounter() {
+    const items = guVisibleItems().filter(it => !it.locked);
+    const chosen = items.filter(it => it.checked);
+    const custom = chosen.filter(it => it.custom !== '').length;
+    const excluded = items.length - chosen.length;
+    document.getElementById('guCheckAll').checked = items.length > 0 && excluded === 0;
+    const when = gu.mode === 'one' ? `Ngày ${fmtVNDate(document.getElementById('guDate').value)} — ` : '';
+    document.getElementById('guCounter').innerHTML = `${when}${when ? 's' : 'S'}ẽ ghi <b>${chosen.length}</b>/${items.length} máy` +
+        (excluded ? ` · <span class="bad">${excluded} ngoại trừ</span>` : '') + (custom ? ` · <span class="hl">${custom} giờ riêng</span>` : '');
+    document.getElementById('guSaveBtn').disabled = chosen.length === 0;
+}
+
+function setGuMode(mode) {
+    gu.mode = mode;
+    document.querySelectorAll('#guWhenSeg button').forEach(b => b.classList.toggle('active', b.dataset.w === mode));
+    document.querySelectorAll('.gu-one').forEach(el => { el.style.display = mode === 'one' ? '' : 'none'; });
+    document.querySelectorAll('.gu-range').forEach(el => { el.style.display = mode === 'range' ? '' : 'none'; });
+}
+
+async function saveGroupUsage() {
+    const { from, to } = guDateRange();
+    if (!from || !to) { Swal.fire('Chưa chọn ngày', 'Vui lòng chọn ngày cần ghi.', 'warning'); return; }
+    if (from > to) { Swal.fire('Khoảng ngày chưa đúng', '"Từ ngày" phải trước hoặc bằng "Đến ngày".', 'warning'); return; }
+    const common = Number(document.getElementById('guRange').value);
+    const chosen = guVisibleItems().filter(it => it.checked && !it.locked);
+    for (const it of chosen) {
+        if (it.custom !== '' && !(Number(it.custom) >= 0 && Number(it.custom) <= 24)) {
+            Swal.fire('Giờ riêng không hợp lệ', `"${it.name}": số giờ phải từ 0 đến 24.`, 'warning'); return;
+        }
+    }
+    const body = {
+        dept: gu.dept, from, to, mode: gu.mode === 'one' ? 'all' : document.getElementById('guMode').value,
+        overwrite: document.getElementById('guOverwrite').checked,
+        entries: chosen.map(it => it.custom !== '' ? { equipmentId: it._id, hours: Number(it.custom), overwrite: true } : { equipmentId: it._id, hours: common })
+    };
+    const btn = document.getElementById('guSaveBtn');
+    btn.disabled = true;
+    try {
+        let res = await fetchWithAuth(`${API_BASE_URL}/api/usage/group-fill`, { method: 'POST', body: JSON.stringify({ ...body, dryRun: true }) });
+        let data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không thể xem trước.');
+        if (data.daysWritten === 0) {
+            Swal.fire('Không có gì cần ghi', 'Các máy đã chọn đều đã có số liệu trong thời gian này. Muốn thay số cũ, hãy tích "Ghi đè" hoặc nhập giờ riêng.', 'info');
+            return;
+        }
+        const customCount = chosen.filter(it => it.custom !== '').length;
+        const excluded = guVisibleItems().filter(it => !it.locked && !it.checked).length;
+        const when = from === to ? `ngày <b>${fmtVNDate(from)}</b>` : `từ <b>${fmtVNDate(from)}</b> đến <b>${fmtVNDate(to)}</b>`;
+        const notes = [];
+        if (excluded) notes.push(`${excluded} máy ngoại trừ (không ghi)`);
+        if (customCount) notes.push(`${customCount} máy dùng giờ riêng`);
+        if (data.skippedExisting) notes.push(`${data.skippedExisting} ô đã có số liệu được giữ nguyên`);
+        if (data.overwrittenDays) notes.push(`<b>${data.overwrittenDays}</b> ô đã có số liệu sẽ bị ghi đè`);
+        if (data.skippedBeforeCreation) notes.push(`${data.skippedBeforeCreation} ô trước ngày thiết bị được thêm vào hệ thống bỏ qua`);
+        const confirm = await Swal.fire({
+            title: 'Xác nhận ghi theo nhóm?',
+            html: `Ghi <b>${data.daysWritten}</b> lượt cho <b>${data.devices}</b> máy, ${when}. Giờ chung: <b>${common} giờ</b>/máy/ngày.` +
+                (notes.length ? `<br><small>${notes.join('; ')}.</small>` : ''),
+            icon: 'question', showCancelButton: true, confirmButtonText: 'Lưu', cancelButtonText: 'Quay lại'
+        });
+        if (!confirm.isConfirmed) return;
+        res = await fetchWithAuth(`${API_BASE_URL}/api/usage/group-fill`, { method: 'POST', body: JSON.stringify(body) });
+        data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Ghi theo nhóm thất bại.');
+        showToast(data.message || 'Đã ghi giờ sử dụng theo nhóm.');
+        if (gu.mode === 'one') await loadGroupItems(); // cập nhật cột "Đã ghi"
+        if (typeof refreshAfterUsageChange === 'function') refreshAfterUsageChange();
+        if (dom.usageReportView.style.display === 'block' && urLast) runUsageReport();
+    } catch (error) {
+        handleApiError(error, 'Ghi giờ theo nhóm');
+    } finally {
+        updateGroupCounter();
+    }
+}
+
+function closeGroupUsage() { document.getElementById('groupUsageModal').style.display = 'none'; }
+document.getElementById('groupUsageOpenBtn').addEventListener('click', () => openGroupUsageModal());
+document.getElementById('urGroupBtn').addEventListener('click', () => {
+    if (userProfile.role === 'admin') { const d = document.getElementById('urDept').value; if (d && d !== 'all') gu.dept = d; }
+    openGroupUsageModal(document.getElementById('urCategory').value !== 'all' ? document.getElementById('urCategory').value : undefined);
+});
+document.getElementById('closeGroupUsageBtn').addEventListener('click', closeGroupUsage);
+document.getElementById('guCancelBtn').addEventListener('click', closeGroupUsage);
+document.getElementById('groupUsageModal').addEventListener('click', (e) => { if (e.target.id === 'groupUsageModal') closeGroupUsage(); });
+document.getElementById('guSaveBtn').addEventListener('click', saveGroupUsage);
+document.getElementById('guDept').addEventListener('change', (e) => { gu.dept = e.target.value; loadGroupItems(); });
+document.getElementById('guCategory').addEventListener('change', renderGroupList);
+document.getElementById('guDate').addEventListener('change', () => loadGroupItems());
+document.getElementById('guWhenSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-w]');
+    if (!b) return;
+    setGuMode(b.dataset.w);
+    if (b.dataset.w === 'one') loadGroupItems(); else renderGroupList();
+});
+const setGuHours = (h) => {
+    document.getElementById('guRange').value = h;
+    document.getElementById('guReadout').textContent = `${h} giờ`;
+    document.querySelectorAll('#guList .gu-custom').forEach(inp => { inp.placeholder = h; });
+};
+document.getElementById('guRange').addEventListener('input', (e) => setGuHours(e.target.value));
+document.querySelector('.gu-quick').addEventListener('click', (e) => { const b = e.target.closest('button[data-h]'); if (b) setGuHours(b.dataset.h); });
+document.getElementById('guCheckAll').addEventListener('change', (e) => {
+    guVisibleItems().forEach(it => { if (!it.locked) it.checked = e.target.checked; });
+    renderGroupList();
+});
+document.getElementById('guList').addEventListener('change', (e) => {
+    const cb = e.target.closest('.gu-check');
+    if (cb) { gu.items[cb.dataset.i].checked = cb.checked; renderGroupList(); }
+});
+document.getElementById('guList').addEventListener('input', (e) => {
+    const inp = e.target.closest('.gu-custom');
+    if (inp) { gu.items[inp.dataset.i].custom = inp.value.trim(); updateGroupCounter(); }
+});
+
+// =====================================================================
+// 3) XEM LẠI GIỜ SỬ DỤNG theo ngày / tuần / tháng / khoảng tùy ý
+// =====================================================================
+let urLast = null;
+let urChartInstance = null;
+let urGroupBy = 'day';
+let urInitialized = false;
+
+function urPresetRange(preset) {
+    const t = vnTodayStr();
+    const y = t.slice(0, 4), m = t.slice(5, 7);
+    const lastDayOf = (ym) => { const [yy, mm] = ym.split('-').map(Number); return `${ym}-${String(new Date(Date.UTC(yy, mm, 0)).getUTCDate()).padStart(2, '0')}`; };
+    switch (preset) {
+        case 'today': return [t, t];
+        case 'yesterday': return [addDaysStr(t, -1), addDaysStr(t, -1)];
+        case '7': return [addDaysStr(t, -6), t];
+        case '30': return [addDaysStr(t, -29), t];
+        case 'thisMonth': return [`${y}-${m}-01`, t];
+        case 'lastMonth': { const p = addDaysStr(`${y}-${m}-01`, -1).slice(0, 7); return [`${p}-01`, lastDayOf(p)]; }
+        case 'thisYear': return [`${y}-01-01`, t];
+        default: return null;
+    }
+}
+
+async function renderUsageReportView() {
+    if (!urInitialized) {
+        urInitialized = true;
+        const deptSel = document.getElementById('urDept');
+        if (userProfile.role === 'user') {
+            document.getElementById('urDeptWrap').style.display = 'none';
+        } else {
+            fillDeptSelect(deptSel, { includeAll: true, value: dom.departmentSelect.value || 'all' });
+        }
+        document.getElementById('urCategory').innerHTML = '<option value="all">Tất cả nhóm</option>' +
+            equipmentCategories.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join('');
+        const [f, t] = urPresetRange('30');
+        document.getElementById('urFrom').value = f; document.getElementById('urTo').value = t;
+        document.getElementById('urTo').max = vnTodayStr(); document.getElementById('urFrom').max = vnTodayStr();
+        await loadUrEquipmentOptions();
+    }
+    runUsageReport();
+}
+
+// Ô "Thiết bị": danh sách thiết bị của khoa (lọc theo nhóm đang chọn)
+let urDeptItems = [];
+async function loadUrEquipmentOptions() {
+    const sel = document.getElementById('urEquipment');
+    const dept = userProfile.role === 'user' ? userProfile.departmentKey : document.getElementById('urDept').value;
+    if (dept === 'all') {
+        urDeptItems = [];
+        sel.innerHTML = '<option value="all">Tất cả thiết bị (chọn 1 khoa để lọc từng máy)</option>';
+        sel.disabled = true;
+        return;
+    }
+    sel.disabled = false;
+    try {
+        const res = await fetchWithAuth(`${API_BASE_URL}/api/usage/day?dept=${encodeURIComponent(dept)}`);
+        const data = await res.json().catch(() => ({}));
+        urDeptItems = res.ok ? data.items : [];
+    } catch (e) { urDeptItems = []; }
+    fillUrEquipmentSelect();
+}
+function fillUrEquipmentSelect() {
+    const sel = document.getElementById('urEquipment');
+    if (sel.disabled) return;
+    const cat = document.getElementById('urCategory').value;
+    const cur = sel.value;
+    const items = urDeptItems.filter(it => cat === 'all' || it.categoryKey === cat);
+    sel.innerHTML = `<option value="all">Tất cả thiết bị (${items.length})</option>` +
+        items.map(it => `<option value="${escapeHtml(it._id)}">${escapeHtml(it.name)} — ${escapeHtml(it.serial)}</option>`).join('');
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+// Xem toàn viện theo từng ngày chỉ hỗ trợ tối đa 62 ngày -> tự chuyển sang gom theo tuần/tháng
+function urAutoGroupBy() {
+    const from = document.getElementById('urFrom').value, to = document.getElementById('urTo').value;
+    const isAll = userProfile.role !== 'user' && document.getElementById('urDept').value === 'all';
+    if (!isAll || urGroupBy !== 'day' || !from || !to) return;
+    const days = (new Date(to) - new Date(from)) / 86400000 + 1;
+    if (days > 62) {
+        setUrGroupBy(days <= 62 * 7 ? 'week' : 'month');
+        showToast(`Xem toàn viện nhiều ngày: đã chuyển sang gom theo ${urGroupBy === 'week' ? 'tuần' : 'tháng'}.`, 'info');
+    }
+}
+
+async function runUsageReport() {
+    urAutoGroupBy();
+    const from = document.getElementById('urFrom').value, to = document.getElementById('urTo').value;
+    if (!from || !to) { Swal.fire('Chưa chọn thời gian', 'Vui lòng chọn "Từ ngày" và "Đến ngày".', 'warning'); return; }
+    if (from > to) { Swal.fire('Khoảng thời gian chưa đúng', '"Từ ngày" phải trước hoặc bằng "Đến ngày".', 'warning'); return; }
+    const params = new URLSearchParams({
+        from, to, groupBy: urGroupBy,
+        category: document.getElementById('urCategory').value,
+        equipmentId: document.getElementById('urEquipment').value || 'all'
+    });
+    if (userProfile.role !== 'user') params.set('dept', document.getElementById('urDept').value);
+    const runBtn = document.getElementById('urRunBtn');
+    runBtn.disabled = true;
+    try {
+        const res = await fetchWithAuth(`${API_BASE_URL}/api/usage/report?${params}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không lập được báo cáo.');
+        urLast = data;
+        renderUsageReport();
+    } catch (error) {
+        handleApiError(error, 'Xem giờ sử dụng');
+    } finally { runBtn.disabled = false; }
+}
+
+const UNIT_TEXT = { day: 'ngày', week: 'tuần', month: 'tháng' };
+
+function renderUsageReport() {
+    const d = urLast, s = d.summary;
+    const showDept = d.dept === 'all';
+    document.getElementById('urKpis').innerHTML = `
+        <div class="stat-card total"><h3>Tổng giờ sử dụng</h3><div class="value">${fmtNum(s.totalHours)}<small> giờ</small></div><p class="kpi-sub">${fmtVNDate(d.from)} – ${fmtVNDate(d.to)}</p></div>
+        <div class="stat-card active"><h3>Số thiết bị</h3><div class="value">${fmtNum(s.devices)}</div><p class="kpi-sub">trong phạm vi lọc</p></div>
+        <div class="stat-card maintenance"><h3>TB giờ / máy / ngày</h3><div class="value">${fmtNum(s.avgPerLoggedDay)}<small> giờ</small></div><p class="kpi-sub">≈ ${fmtNum(s.avgPerLoggedDay / d.ratedHoursPerDay * 100)}% công suất ${d.ratedHoursPerDay}h</p></div>
+        <div class="stat-card ${s.coveragePercent < 70 ? 'inactive' : 'active'}"><h3>Độ đầy đủ dữ liệu</h3><div class="value">${s.coveragePercent}%</div><p class="kpi-sub">${fmtNum(s.loggedDeviceDays)}/${fmtNum(s.expectedDeviceDays)} máy-ngày đã ghi</p></div>`;
+
+    // Biểu đồ tổng giờ theo kỳ
+    document.getElementById('urChartTitle').textContent = `Tổng giờ sử dụng theo ${UNIT_TEXT[d.groupBy]} (${s.devices} thiết bị)`;
+    const ctx = document.getElementById('urChart').getContext('2d');
+    if (urChartInstance) urChartInstance.destroy();
+    urChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: d.periods.map(p => p.label),
+            datasets: [{ label: 'Tổng giờ', data: d.periods.map(p => p.hours), backgroundColor: '#3b82f6', hoverBackgroundColor: '#1d4ed8', borderRadius: 4, maxBarThickness: 36 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#1e293b', padding: 10, cornerRadius: 8,
+                    callbacks: {
+                        title: (items) => { const p = d.periods[items[0].dataIndex]; return p.start === p.end ? fmtVNDate(p.start) : `${fmtVNDate(p.start)} – ${fmtVNDate(p.end)}`; },
+                        label: (item) => { const p = d.periods[item.dataIndex]; return [`Tổng: ${fmtNum(p.hours)} giờ`, `${p.devicesLogged}/${s.devices} máy có ghi`]; }
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#5b6472', maxRotation: 0, autoSkip: true, autoSkipPadding: 8 } },
+                y: { beginAtZero: true, grid: { color: '#eef1f6' }, border: { display: false }, ticks: { color: '#5b6472' }, title: { display: true, text: 'giờ', color: '#5b6472' } }
+            }
+        }
+    });
+
+    // Bảng theo nhóm
+    const catCard = document.getElementById('urCatCard');
+    catCard.style.display = d.categories.length > 1 ? '' : 'none';
+    document.getElementById('urCatTable').innerHTML = `<thead><tr><th>Nhóm thiết bị</th><th class="num">Số máy</th><th class="num">Tổng giờ</th><th class="num">TB giờ/máy/ngày</th><th class="num">Độ đầy đủ</th></tr></thead><tbody>${
+        d.categories.map(c => `<tr><td>${categoryTag(c.key) || escapeHtml(c.label)}</td><td class="num">${c.devices}</td><td class="num"><b>${fmtNum(c.total)}</b></td><td class="num">${fmtNum(c.avgPerLoggedDay)}</td><td class="num">${coverageCell(c.coveragePercent)}</td></tr>`).join('')
+    }</tbody>`;
+
+    // Bảng theo thiết bị
+    document.getElementById('urDevTable').innerHTML = `<thead><tr><th>Thiết bị</th>${showDept ? '<th>Khoa</th>' : ''}<th class="num">Tổng giờ</th><th class="num">Ngày có ghi</th><th class="num">Ngày thiếu</th><th class="num">TB giờ/ngày</th><th class="num">Hiệu suất</th></tr></thead><tbody>${
+        d.devices.map(v => `<tr><td><div class="gu-name">${escapeHtml(v.name)}</div><div class="gu-sub">${escapeHtml(v.serial)} ${categoryTag(v.categoryKey)}${v.status === 'inactive' ? ' <span class="status inactive">Ngừng HĐ</span>' : ''}</div></td>${
+            showDept ? `<td>${escapeHtml(v.departmentName)}</td>` : ''}<td class="num"><b>${fmtNum(v.total)}</b></td><td class="num">${v.loggedDays}/${v.expectedDays}</td><td class="num">${v.missingDays ? `<span class="bad">${v.missingDays}</span>` : '0'}</td><td class="num">${fmtNum(v.avgPerLoggedDay)}</td><td class="num">${effCell(v.efficiencyPercent)}</td></tr>`).join('')
+        || `<tr><td colspan="${showDept ? 7 : 6}" style="text-align:center">Không có thiết bị nào phù hợp.</td></tr>`
+    }</tbody>`;
+
+    renderUsageMatrix();
+}
+
+function coverageCell(p) { return `<span class="${p < 70 ? 'bad' : ''}">${p}%</span>`; }
+function effCell(p) {
+    const cls = p >= 80 ? 'eff-over' : (p >= 50 ? 'eff-high' : 'eff-normal');
+    const label = p >= 80 ? 'quá tải' : (p >= 50 ? 'cao' : '');
+    return `<span class="eff-pill ${cls}">${fmtNum(p)}%${label ? ` · ${label}` : ''}</span>`;
+}
+
+function renderUsageMatrix() {
+    const d = urLast;
+    const table = document.getElementById('urMatrix');
+    const hint = document.getElementById('urMatrixHint');
+    document.getElementById('urMatrixUnit').textContent = UNIT_TEXT[d.groupBy];
+    if (d.periods.length > 62) {
+        table.innerHTML = '';
+        hint.textContent = `Khoảng thời gian có ${d.periods.length} ${UNIT_TEXT[d.groupBy]}, quá nhiều để hiển thị bảng chi tiết. Hãy chọn "Gom theo tuần" hoặc "tháng" (vẫn xuất Excel đầy đủ).`;
+        return;
+    }
+    if (d.devices.length > 400) {
+        table.innerHTML = '';
+        hint.textContent = 'Quá nhiều thiết bị để hiển thị bảng chi tiết. Hãy lọc theo khoa hoặc nhóm (vẫn xuất Excel đầy đủ).';
+        return;
+    }
+    const perDayMax = d.groupBy === 'day' ? 24 : null;
+    hint.textContent = d.groupBy === 'day'
+        ? 'Mỗi ô là số giờ máy chạy trong ngày (màu đậm = chạy nhiều). Ô trống = chưa ghi.'
+        : `Mỗi ô là tổng số giờ máy chạy trong ${UNIT_TEXT[d.groupBy]}. Ô trống = chưa ghi ngày nào.`;
+    const maxVal = perDayMax || Math.max(1, ...d.devices.flatMap(v => Object.values(v.series)));
+    const head = `<thead><tr><th class="sticky">Thiết bị</th>${d.periods.map(p => `<th title="${p.start === p.end ? fmtVNDate(p.start) : fmtVNDate(p.start) + ' – ' + fmtVNDate(p.end)}">${escapeHtml(p.label)}</th>`).join('')}<th>Tổng</th></tr></thead>`;
+    const rows = d.devices.map(v => `<tr><th class="sticky"><span class="gu-name">${escapeHtml(v.name)}</span><span class="gu-sub">${escapeHtml(v.serial)}</span></th>${
+        d.periods.map(p => {
+            const h = v.series[p.key];
+            return h === undefined ? '<td class="zero"></td>' : `<td class="hcell" style="--a:${(0.08 + 0.6 * Math.min(h, maxVal) / maxVal).toFixed(2)}">${fmtNum(h)}</td>`;
+        }).join('')}<td class="tot">${fmtNum(v.total)}</td></tr>`).join('');
+    const foot = `<tfoot><tr><th class="sticky">Tổng cộng</th>${d.periods.map(p => `<td class="tot">${p.hours ? fmtNum(p.hours) : ''}</td>`).join('')}<td class="tot">${fmtNum(d.summary.totalHours)}</td></tr></tfoot>`;
+    table.innerHTML = head + '<tbody>' + rows + '</tbody>' + foot;
+}
+
+document.getElementById('urPreset').addEventListener('change', (e) => {
+    const r = urPresetRange(e.target.value);
+    if (r) { document.getElementById('urFrom').value = r[0]; document.getElementById('urTo').value = r[1]; runUsageReport(); }
+});
+['urFrom', 'urTo'].forEach(id => document.getElementById(id).addEventListener('change', () => { document.getElementById('urPreset').value = 'custom'; }));
+document.getElementById('urDept').addEventListener('change', async () => {
+    document.getElementById('urEquipment').value = 'all';
+    await loadUrEquipmentOptions();
+    runUsageReport();
+});
+document.getElementById('urCategory').addEventListener('change', () => { fillUrEquipmentSelect(); runUsageReport(); });
+document.getElementById('urEquipment').addEventListener('change', runUsageReport);
+document.getElementById('urRunBtn').addEventListener('click', runUsageReport);
+function setUrGroupBy(g) {
+    urGroupBy = g;
+    document.querySelectorAll('.ur-group-by .ur-seg button').forEach(b => b.classList.toggle('active', b.dataset.g === g));
+}
+document.querySelector('.ur-group-by .ur-seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-g]');
+    if (!b) return;
+    setUrGroupBy(b.dataset.g);
+    runUsageReport();
+});
+
+document.getElementById('urExportBtn').addEventListener('click', () => {
+    const d = urLast;
+    if (!d) { Swal.fire('Chưa có dữ liệu', 'Hãy bấm "Xem" để lập báo cáo trước khi xuất Excel.', 'info'); return; }
+    const wb = XLSX.utils.book_new();
+    const autoWidth = (rows) => Object.keys(rows[0] || {}).map(h => ({ wch: Math.min(50, Math.max(h.length, ...rows.map(r => String(r[h] ?? '').length)) + 2) }));
+    const addSheet = (rows, name) => { if (!rows.length) return; const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = autoWidth(rows); XLSX.utils.book_append_sheet(wb, ws, name); };
+    const scopeName = d.dept === 'all' ? 'Toàn viện' : (departments[d.dept] || d.dept);
+    addSheet([
+        { 'Mục': 'Phạm vi', 'Giá trị': scopeName },
+        { 'Mục': 'Thời gian', 'Giá trị': `${fmtVNDate(d.from)} – ${fmtVNDate(d.to)}` },
+        { 'Mục': 'Số thiết bị', 'Giá trị': d.summary.devices },
+        { 'Mục': 'Tổng giờ sử dụng', 'Giá trị': d.summary.totalHours },
+        { 'Mục': 'TB giờ / máy / ngày (ngày có ghi)', 'Giá trị': d.summary.avgPerLoggedDay },
+        { 'Mục': 'Độ đầy đủ dữ liệu (%)', 'Giá trị': d.summary.coveragePercent }
+    ], 'Tổng hợp');
+    addSheet(d.categories.map(c => ({ 'Nhóm thiết bị': c.label, 'Số máy': c.devices, 'Tổng giờ': c.total, 'TB giờ/máy/ngày': c.avgPerLoggedDay, 'Độ đầy đủ (%)': c.coveragePercent })), 'Theo nhóm');
+    addSheet(d.devices.map(v => ({
+        'Thiết bị': v.name, 'Serial': v.serial, 'Nhóm': categoryLabel(v.categoryKey), 'Khoa': v.departmentName,
+        'Tổng giờ': v.total, 'Ngày có ghi': v.loggedDays, 'Ngày cần ghi': v.expectedDays, 'Ngày thiếu': v.missingDays,
+        'TB giờ/ngày': v.avgPerLoggedDay, 'Hiệu suất (%)': v.efficiencyPercent
+    })), 'Theo thiết bị');
+    addSheet(d.devices.map(v => {
+        const row = { 'Thiết bị': v.name, 'Serial': v.serial };
+        d.periods.forEach(p => { row[p.label] = v.series[p.key] ?? ''; });
+        row['Tổng'] = v.total;
+        return row;
+    }), `Chi tiết theo ${UNIT_TEXT[d.groupBy]}`);
+    const name = normalizeVN(scopeName).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    XLSX.writeFile(wb, `Gio-su-dung_${name}_${d.from}_${d.to}.xlsx`);
+});
 
         checkAuth();
     });

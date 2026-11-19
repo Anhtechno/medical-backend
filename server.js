@@ -41,6 +41,8 @@ app.use(require('./routes/users.routes'));
 app.use(require('./routes/technicians.routes'));
 app.use(require('./routes/public.routes'));
 app.use(require('./routes/logs.routes'));
+app.use(require('./routes/usage.routes'));   // ghi giờ theo nhóm + báo cáo giờ sử dụng
+app.use(require('./routes/stats.routes'));   // thống kê thiết bị theo nhóm
 app.use(require('./routes/documents.routes'));
 app.use(require('./routes/chat.routes'));
 
