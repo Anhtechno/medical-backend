@@ -13,6 +13,14 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body>
+    <!-- Hiệu ứng chuyển trang: thanh tiến trình + màn che quét chéo (xem cuối app.js) -->
+    <div id="topProgress" aria-hidden="true"></div>
+    <div id="pageTransition" class="is-active is-boot" aria-hidden="true">
+        <span class="pt-fade"></span>
+        <span class="pt-fill">
+            <span class="pt-brand show"><i class="fas fa-hospital-user"></i><b>Quản Lý Thiết Bị Y Tế</b><span class="pt-loader"></span></span>
+        </span>
+    </div>
 
     <div id="login-container">
         <div class="login-box">

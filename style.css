@@ -1025,3 +1025,51 @@ td > .cat-tag { display: flex; width: fit-content; }
     .gu-table .gu-name { font-size: 13px; }
     .gu-quick button { padding: 4px 9px; }
 }
+
+/* =======================================================================
+   CHUYỂN TRANG MƯỢT (lấy cảm hứng từ koenigsegg.com)
+   ======================================================================= */
+#pageTransition { position: fixed; inset: 0; z-index: 12000; pointer-events: none; visibility: hidden; }
+#pageTransition.is-active { visibility: visible; pointer-events: auto; }
+#pageTransition .pt-fade { position: absolute; inset: 0; background: var(--bg-page); opacity: 0; }
+#pageTransition .pt-fill {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(120% 90% at 18% 8%, #1e40af 0%, #0f1d4a 52%, #081029 100%);
+    clip-path: polygon(0% 125%, 100% 100%, 100% 100%, 0% 100%);
+    will-change: clip-path;
+}
+#pageTransition.is-boot .pt-fill { clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 125%); }
+/* Phòng hờ: nếu JavaScript lỗi thì sau 20 giây vẫn tự mở màn che */
+#pageTransition.is-boot { animation: ptFailsafe 0s linear 20s forwards; }
+@keyframes ptFailsafe { to { visibility: hidden; pointer-events: none; } }
+.pt-brand { color: #fff; display: flex; flex-direction: column; align-items: center; gap: 14px; opacity: 0; transform: translateY(12px); transition: opacity .4s ease, transform .7s cubic-bezier(0.2, 0, 0, 1); }
+.pt-brand.show { opacity: 1; transform: none; }
+.pt-brand i { font-size: 34px; color: #93c5fd; }
+.pt-brand b { font-size: 13px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; text-align: center; padding: 0 20px; }
+.pt-loader { width: 140px; height: 2px; background: rgba(255, 255, 255, .16); position: relative; overflow: hidden; border-radius: 2px; }
+.pt-loader::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: #93c5fd; animation: ptLoad 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes ptLoad { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+/* Thanh tiến trình mảnh ở mép trên khi đang gọi máy chủ */
+#topProgress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 12001; pointer-events: none; opacity: 0; background: linear-gradient(90deg, #93c5fd, #2563eb); box-shadow: 0 0 10px rgba(37, 99, 235, .45); border-radius: 0 3px 3px 0; }
+#topProgress.is-loading { opacity: 1; width: 82%; transition: width 6s cubic-bezier(0.1, 0.6, 0.2, 1), opacity .15s; }
+#topProgress.is-done { opacity: 0; width: 100%; transition: width .25s ease, opacity .35s ease .2s; }
+
+/* Ô sáng trượt theo mục menu đang chọn */
+#sidebar-main.has-indicator { position: relative; }
+#sidebar-main.has-indicator li { position: relative; z-index: 1; }
+.nav-indicator {
+    position: absolute; left: 0; right: 0; top: 0; height: 44px; z-index: 0; pointer-events: none;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.28);
+    transition: transform .6s cubic-bezier(0.2, 0, 0, 1), height .3s ease, opacity .2s ease;
+}
+#sidebar-main.has-indicator li a { transition: color .35s ease, background-color .2s ease; }
+#sidebar-main.has-indicator li a.active, #sidebar-main.has-indicator li a.active:hover { background: transparent; box-shadow: none; color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-indicator, #topProgress, .pt-brand { transition: none !important; }
+    .pt-loader::after { animation: none; }
+}

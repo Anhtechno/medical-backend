@@ -205,6 +205,10 @@
 }
 
         async function fetchWithAuth(url, options = {}) {
+            progressStart();
+            try { return await fetchWithAuthInner(url, options); } finally { progressDone(); }
+        }
+        async function fetchWithAuthInner(url, options = {}) {
             const token = getToken();
             const headers = { 'Content-Type': 'application/json', ...options.headers };
             if (token) { headers['Authorization'] = `Bearer ${token}`; }
@@ -820,7 +824,10 @@ if (response.status === 403) {
             link.addEventListener('click', handleNavLinkClick);
         });
 
-        function switchView(viewName, param = null) {
+        // Đổi trang NGAY (không hiệu ứng). Trả về Promise tải dữ liệu của trang (nếu có).
+        // Hàm switchView(...) có hiệu ứng nằm ở cuối file.
+        function switchViewNow(viewName, param = null) {
+    let loading = null;
     dom.sidebarNavLinks.forEach(link => {
         const linkView = link.dataset.view;
         let isActive = linkView === viewName;
@@ -843,17 +850,18 @@ if (response.status === 403) {
         viewToShow.style.display = 'block';
         document.getElementById('equipment-filters').style.display = (viewName === 'equipment' || viewName === 'profile') ? 'block' : 'none';
         
-        if (viewName === 'dashboard') renderDashboardView();
-        if (viewName === 'incidents') renderIncidentView(param); // Truyền param (serial) vào đây
-        if (viewName === 'maintenance') renderMaintenanceView();
-        if (viewName === 'profile') renderProfileView(param);
-        if (viewName === 'users') renderUsersView();
-        if (viewName === 'reports') renderReportsView();
-        if (viewName === 'userDashboard') renderUserDashboard();
-        if (viewName === 'technicians') renderTechniciansView();
-        if (viewName === 'stats') renderStatsView();
-        if (viewName === 'usageReport') renderUsageReportView();
+        if (viewName === 'dashboard') loading = renderDashboardView();
+        if (viewName === 'incidents') loading = renderIncidentView(param); // Truyền param (serial) vào đây
+        if (viewName === 'maintenance') loading = renderMaintenanceView();
+        if (viewName === 'profile') loading = renderProfileView(param);
+        if (viewName === 'users') loading = renderUsersView();
+        if (viewName === 'reports') loading = renderReportsView();
+        if (viewName === 'userDashboard') loading = renderUserDashboard();
+        if (viewName === 'technicians') loading = renderTechniciansView();
+        if (viewName === 'stats') loading = renderStatsView();
+        if (viewName === 'usageReport') loading = renderUsageReportView();
     }
+    return loading;
 }
         
         async function renderIncidentView(serialToSelect = null) {
@@ -1886,7 +1894,7 @@ if (response.status === 403) {
 
         async function checkAuth() {
         const token = getToken();
-        if (!token) { showLoginView(); return; }
+        if (!token) { showLoginView(); ptReveal(); return; }
         userProfile = getUserProfile();
         if(!userProfile || !userProfile.role) { logout(); return; }
         try {
@@ -1915,6 +1923,8 @@ if (response.status === 403) {
                 if (!response.ok) throw new Error(data.message || 'Đăng nhập thất bại.');
                 saveToken(data.token);
                 saveUserProfile(data.token);
+                await ptCover(); // quét màn che rồi mới tải dữ liệu trang chính
+                PT.brand.classList.add('show');
                 await checkAuth();
             } catch (error) {
                 dom.loginError.textContent = error.message;
@@ -4153,6 +4163,159 @@ document.getElementById('urExportBtn').addEventListener('click', () => {
     const name = normalizeVN(scopeName).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     XLSX.writeFile(wb, `Gio-su-dung_${name}_${d.from}_${d.to}.xlsx`);
 });
+
+// =====================================================================
+// HIỆU ỨNG CHUYỂN TRANG MƯỢT (lấy cảm hứng từ koenigsegg.com)
+//  1. Màn che xanh đậm quét chéo từ trên xuống, nội dung cũ trôi xuống và mờ dần
+//  2. Khi đã che kín: đổi trang + tải dữ liệu (nếu máy chủ chậm thì hiện logo + vòng xoay)
+//  3. Màn che quét tiếp xuống để lộ trang mới, các khối nội dung trồi lên lần lượt
+//  - Thanh tiến trình mảnh ở mép trên khi đang gọi máy chủ
+//  - Ô sáng ở menu bên trái trượt theo mục đang chọn
+//  - Người dùng bật "giảm chuyển động" trong hệ điều hành thì chỉ mờ nhẹ, không quét
+// =====================================================================
+const PT = {
+    el: document.getElementById('pageTransition'),
+    fill: document.querySelector('#pageTransition .pt-fill'),
+    fade: document.querySelector('#pageTransition .pt-fade'),
+    brand: document.querySelector('#pageTransition .pt-brand'),
+    content: document.querySelector('.main-content'),
+    covered: true,          // trang khởi động đang được che (xem index.html)
+    busy: false,
+    pending: null,
+    current: null,
+    reduce: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+};
+const EASE_WIPE = 'cubic-bezier(0.76, 0, 0.24, 1)';
+const EASE_OUT = 'cubic-bezier(0.2, 0, 0, 1)';
+const COVER_MS = 460, REVEAL_MS = 640, MAX_WAIT_MS = 1600;
+const ptWait = (ms) => new Promise(r => setTimeout(r, ms));
+// Cạnh chéo: phía trái đi trước phía phải 25% chiều cao
+const CLIP_COVER_FROM = 'polygon(0% 0%, 100% 0%, 100% -25%, 0% 0%)';
+const CLIP_FULL = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 125%)';
+const CLIP_REVEAL_FROM = 'polygon(0% 0%, 100% -25%, 100% 100%, 0% 100%)';
+const CLIP_REVEAL_TO = 'polygon(0% 125%, 100% 100%, 100% 100%, 0% 100%)';
+
+function ptFinished(anim) { return anim && anim.finished ? anim.finished.catch(() => {}) : Promise.resolve(); }
+
+async function ptCover() {
+    if (PT.covered) return;
+    PT.covered = true;
+    PT.el.classList.add('is-active');
+    if (PT.reduce || !PT.fill.animate) {
+        PT.fill.style.clipPath = CLIP_FULL;
+        PT.fill.style.opacity = '0';
+        await ptFinished(PT.fill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' }));
+        PT.fill.style.opacity = '1';
+        return;
+    }
+    PT.fill.style.opacity = '1';
+    const a = PT.fill.animate([{ clipPath: CLIP_COVER_FROM }, { clipPath: CLIP_FULL }], { duration: COVER_MS, easing: EASE_WIPE, fill: 'forwards' });
+    PT.fade.animate([{ opacity: 0 }, { opacity: 0.55 }], { duration: COVER_MS, easing: 'ease-in', fill: 'forwards' });
+    if (PT.content) PT.content.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(70px)', opacity: 0.7 }], { duration: COVER_MS, easing: EASE_WIPE });
+    await ptFinished(a);
+    PT.fill.style.clipPath = CLIP_FULL;
+}
+
+async function ptReveal() {
+    if (!PT.covered) return;
+    PT.brand.classList.remove('show');
+    clearTimeout(PT.brandTimer);
+    window.scrollTo(0, 0);
+    ptStagger();
+    if (PT.reduce || !PT.fill.animate) {
+        await ptFinished(PT.fill.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
+    } else {
+        PT.fade.getAnimations().forEach(x => x.cancel());
+        const a = PT.fill.animate([{ clipPath: CLIP_REVEAL_FROM }, { clipPath: CLIP_REVEAL_TO }], { duration: REVEAL_MS, easing: EASE_WIPE, fill: 'forwards' });
+        if (PT.content) PT.content.animate([{ transform: 'translateY(90px)' }, { transform: 'translateY(0)' }], { duration: REVEAL_MS + 300, easing: EASE_OUT });
+        await ptFinished(a);
+    }
+    PT.fill.getAnimations().forEach(x => x.cancel());
+    PT.fill.style.clipPath = CLIP_REVEAL_TO;
+    PT.el.classList.remove('is-active', 'is-boot');
+    PT.covered = false;
+}
+
+// Các khối nội dung của trang mới trồi lên lần lượt (tiêu đề, thẻ số liệu, bảng...)
+function ptStagger() {
+    if (PT.reduce) return;
+    const view = [...document.querySelectorAll('.view-container')].find(v => v.style.display === 'block')
+        || (dom.loginContainer.style.display !== 'none' ? dom.loginContainer : null);
+    if (!view) return;
+    let blocks = [...view.children].filter(el => el.offsetParent !== null || el === view);
+    // Khối thẻ số liệu: cho từng thẻ trồi lên riêng
+    blocks = blocks.flatMap(el => (el.classList.contains('stats-cards') || el.classList.contains('st-grid')) ? [...el.children].slice(0, 12) : [el]);
+    blocks.slice(0, 16).forEach((el, i) => {
+        el.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 750, delay: 140 + i * 55, easing: EASE_OUT, fill: 'backwards' });
+    });
+}
+
+// Đổi trang có hiệu ứng. Các nơi gọi switchView(...) cũ đều tự động dùng hàm này.
+async function switchView(viewName, param = null) {
+    if (PT.busy) { PT.pending = [viewName, param]; return; }
+    // Bấm lại đúng trang đang xem: chỉ tải lại dữ liệu, không quét màn che
+    if (!PT.covered && viewName === PT.current && viewName !== 'profile') {
+        switchViewNow(viewName, param);
+        return;
+    }
+    PT.busy = true;
+    try {
+        await ptCover();
+        // Máy chủ chậm (vd Render ngủ) -> hiện logo + vòng xoay trên màn che
+        PT.brandTimer = setTimeout(() => PT.brand.classList.add('show'), 380);
+        const loading = switchViewNow(viewName, param);
+        PT.current = viewName;
+        updateNavIndicator();
+        await Promise.race([Promise.resolve(loading).catch(() => {}), ptWait(MAX_WAIT_MS)]);
+        await ptReveal();
+    } finally {
+        PT.busy = false;
+        if (PT.pending) { const [v, p] = PT.pending; PT.pending = null; switchView(v, p); }
+    }
+}
+
+// --- Ô sáng trượt theo mục menu đang chọn ---
+function updateNavIndicator() {
+    const ul = document.getElementById('sidebar-main');
+    if (!ul) return;
+    let ind = ul.querySelector('.nav-indicator');
+    if (!ind) {
+        ind = document.createElement('span');
+        ind.className = 'nav-indicator';
+        ind.setAttribute('aria-hidden', 'true');
+        ul.prepend(ind);
+        ul.classList.add('has-indicator');
+    }
+    const active = ul.querySelector('a.active');
+    if (!active || active.offsetParent === null) { ind.style.opacity = '0'; return; }
+    ind.style.opacity = '1';
+    const li = active.closest('li');
+    ind.style.height = active.offsetHeight + 'px';
+    ind.style.transform = `translateY(${(li ? li.offsetTop : 0) + active.offsetTop}px)`;
+}
+window.addEventListener('resize', () => updateNavIndicator());
+// Menu admin được thêm sau khi đăng nhập -> cập nhật lại vị trí
+new MutationObserver(() => updateNavIndicator()).observe(document.getElementById('sidebar-main'), { childList: true });
+
+// --- Thanh tiến trình mảnh khi đang gọi máy chủ ---
+const topProgress = { el: document.getElementById('topProgress'), active: 0, timer: null };
+function progressStart() {
+    topProgress.active++;
+    if (topProgress.active > 1) return;
+    clearTimeout(topProgress.timer);
+    // Chỉ hiện nếu yêu cầu kéo dài hơn 150ms (tránh nhấp nháy)
+    topProgress.timer = setTimeout(() => { topProgress.el.className = 'is-loading'; }, 150);
+}
+function progressDone() {
+    topProgress.active = Math.max(0, topProgress.active - 1);
+    if (topProgress.active > 0) return;
+    clearTimeout(topProgress.timer);
+    if (topProgress.el.className === 'is-loading') {
+        topProgress.el.className = 'is-done';
+        topProgress.timer = setTimeout(() => { topProgress.el.className = ''; }, 450);
+    }
+}
 
         checkAuth();
     });
