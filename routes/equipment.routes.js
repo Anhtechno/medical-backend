@@ -206,10 +206,11 @@ router.put('/api/equipment/usage/:id', authenticateToken, async (req, res) => {
             entry.backfilled = backfilled;
             entry.loggedBy = req.user.username;
             entry.loggedAt = new Date();
+            entry.estimated = false; // số liệu Khoa nhập thay cho số ước tính (nếu có)
         } else {
             equipment.usageHistory.push({
                 date: targetDate, hours: roundedHours, backfilled,
-                loggedBy: req.user.username, loggedAt: new Date()
+                loggedBy: req.user.username, loggedAt: new Date(), estimated: false
             });
         }
 
@@ -256,6 +257,7 @@ router.get('/api/equipment/usage/:id/history', authenticateToken, async (req, re
                 date: d,
                 hours: h ? h.hours : null,
                 backfilled: !!(h && h.backfilled),
+                estimated: !!(h && h.estimated),
                 loggedBy: h && h.loggedBy ? h.loggedBy : null,
                 beforeCreation: d < created // trước khi thiết bị có trong hệ thống: không tính là "thiếu"
             });
@@ -309,7 +311,7 @@ router.post('/api/usage/bulk-fill', authenticateToken, async (req, res) => {
             if (changed) await eq.save();
         }
 
-        const written = summary.newDays + summary.overwrittenDays;
+        const written = summary.newDays + summary.overwrittenDays + summary.replacedEstimates;
         res.json({
             ...summary,
             dryRun: !!dryRun,

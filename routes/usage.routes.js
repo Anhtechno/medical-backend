@@ -11,6 +11,7 @@ const { todayVN, addDays, diffDays, isValidDateStr, createdDateOf, weekStartOf, 
 const { isLocked } = require('../utils/usageStatus');
 const { effectiveCategory, CATEGORY_MAP, OTHER } = require('../utils/category');
 const { resolveDates, parseHours, fillDevice, newSummary, fmtVN } = require('../utils/usageFill');
+const { describeModel } = require('../utils/usageEstimate');
 
 const isObjectId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ''));
 const byNameVi = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi');
@@ -49,6 +50,7 @@ router.get('/api/usage/day', authenticateToken, async (req, res) => {
                 beforeCreation: date < createdDateOf(eq),
                 hours: h ? h.hours : null,
                 backfilled: !!(h && h.backfilled),
+                estimated: !!(h && h.estimated),
                 loggedBy: h && h.loggedBy ? h.loggedBy : null
             };
         }).sort(byCategoryThenName);
@@ -110,7 +112,7 @@ router.post('/api/usage/group-fill', authenticateToken, async (req, res) => {
             if (changed) await eq.save();
         }
 
-        const written = summary.newDays + summary.overwrittenDays;
+        const written = summary.newDays + summary.overwrittenDays + summary.replacedEstimates;
         const days = range.dates.length;
         const when = from === to ? `ngày ${fmtVN(from)}` : `${days} ngày (${fmtVN(from)} – ${fmtVN(to)})`;
         res.json({
@@ -182,13 +184,14 @@ router.get('/api/usage/report', authenticateToken, async (req, res) => {
             const startExpected = [from, created, cfg.GO_LIVE_DATE].sort().pop();
             const expectedDays = startExpected > to ? 0 : diffDays(startExpected, to) + 1;
             const series = {};
-            let total = 0, loggedDays = 0, maxDay = 0;
+            let total = 0, loggedDays = 0, maxDay = 0, estimatedTotal = 0, estimatedDays = 0;
             for (const h of eq.usageHistory || []) {
                 if (!h || h.date < from || h.date > to) continue;
                 const hours = Number(h.hours) || 0;
                 const k = keyOf(h.date);
                 series[k] = round1((series[k] || 0) + hours);
                 total += hours; loggedDays++;
+                if (h.estimated) { estimatedTotal += hours; estimatedDays++; }
                 if (hours > maxDay) maxDay = hours;
             }
             Object.keys(series).forEach(k => { periodTotals[k].hours += series[k]; periodTotals[k].devices++; });
@@ -198,6 +201,7 @@ router.get('/api/usage/report', authenticateToken, async (req, res) => {
                 departmentName: departments[eq.department] || eq.department,
                 status: eq.status, categoryKey: eq.categoryKey,
                 total: round1(total), loggedDays, expectedDays,
+                estimatedTotal: round1(estimatedTotal), estimatedDays,
                 missingDays: Math.max(expectedDays - loggedDays, 0),
                 coveragePercent: expectedDays ? Math.min(100, Math.round(loggedDays / expectedDays * 100)) : (loggedDays ? 100 : 0),
                 avgPerLoggedDay: round1(avg),
@@ -231,6 +235,7 @@ router.get('/api/usage/report', authenticateToken, async (req, res) => {
             summary: {
                 devices: devices.length,
                 totalHours: round1(totalHours),
+                estimatedHours: round1(devices.reduce((s, d) => s + d.estimatedTotal, 0)),
                 loggedDeviceDays, expectedDeviceDays,
                 coveragePercent: expectedDeviceDays ? Math.min(100, Math.round(loggedDeviceDays / expectedDeviceDays * 100)) : 0,
                 avgPerLoggedDay: loggedDeviceDays ? round1(totalHours / loggedDeviceDays) : 0
@@ -241,6 +246,54 @@ router.get('/api/usage/report', authenticateToken, async (req, res) => {
     } catch (error) {
         console.error('Lỗi khi lập báo cáo giờ sử dụng:', error);
         res.status(500).json({ message: 'Lỗi server khi lập báo cáo giờ sử dụng.' });
+    }
+});
+
+// -----------------------------------------------------------------
+// DỮ LIỆU BÁO CÁO CHI TIẾT MỘT NHÓM THIẾT BỊ (mặc định: máy thở) — để xuất Excel nộp lãnh đạo
+// GET /api/usage/category-report?category=may_tho&dept=all|icu&from=...&to=...
+// Trả về từng máy kèm số giờ TỪNG NGÀY (tách số liệu thực tế / ước tính)
+// -----------------------------------------------------------------
+router.get('/api/usage/category-report', authenticateToken, async (req, res) => {
+    try {
+        const r = resolveDept(req, req.query.dept, { allowAll: true });
+        if (r.error) return res.status(r.status).json({ message: r.error });
+        const category = req.query.category && CATEGORY_MAP[req.query.category] ? req.query.category : 'may_tho';
+        const today = todayVN();
+        let { from, to } = req.query;
+        if (!isValidDateStr(from) || !isValidDateStr(to)) return res.status(400).json({ message: 'Vui lòng chọn kỳ báo cáo hợp lệ.' });
+        if (from > to) return res.status(400).json({ message: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.' });
+        if (from > today) return res.status(400).json({ message: 'Kỳ báo cáo chưa đến.' });
+        if (to > today) to = today;
+        if (diffDays(from, to) > 800) return res.status(400).json({ message: 'Kỳ báo cáo quá dài (tối đa khoảng 2 năm).' });
+
+        const query = r.dept === 'all' ? {} : { department: r.dept };
+        const list = await Equipment.find(query)
+            .select('name serial status category subtype department manufacturer year description inspection usageHistory').lean();
+        const devices = list.filter(eq => effectiveCategory(eq) === category).map(eq => ({
+            _id: eq._id, name: eq.name, serial: eq.serial, status: eq.status,
+            department: eq.department, departmentName: departments[eq.department] || eq.department,
+            manufacturer: eq.manufacturer || '', year: eq.year || '', subtype: eq.subtype || '',
+            inspection: eq.inspection || null, description: eq.description || '',
+            created: createdDateOf(eq),
+            // [ngày, giờ, 1 = ước tính]
+            entries: (eq.usageHistory || []).filter(h => h && h.date >= from && h.date <= to)
+                .map(h => [h.date, Number(h.hours) || 0, h.estimated ? 1 : 0])
+                .sort((a, b) => a[0].localeCompare(b[0]))
+        })).sort((a, b) => a.departmentName.localeCompare(b.departmentName, 'vi') || byNameVi(a, b));
+
+        res.json({
+            from, to, today, goLive: cfg.GO_LIVE_DATE,
+            scope: r.dept, scopeName: r.dept === 'all' ? 'Toàn viện' : (departments[r.dept] || r.dept),
+            category: { key: category, label: CATEGORY_MAP[category].label },
+            ratedHoursPerDay: cfg.RATED_HOURS_PER_DAY,
+            generatedBy: req.user.username,
+            model: category === 'may_tho' ? describeModel() : null,
+            devices
+        });
+    } catch (error) {
+        console.error('Lỗi khi lấy dữ liệu báo cáo nhóm thiết bị:', error);
+        res.status(500).json({ message: 'Lỗi server khi lập báo cáo.' });
     }
 });
 

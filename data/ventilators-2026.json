@@ -1,0 +1,1251 @@
+{
+ "source": "Danh_sách_TBYT_tải_lên_cổng_bảo_hiểm_2026.xlsx (sheet \"cũ + mới\")",
+ "note": "Máy thở các khoa (trừ HSTC-CĐ). \"Hậu phẫu\" được ghi vào Khoa PTGMHS.",
+ "devices": [
+  {
+   "excelRows": [
+    529
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở RESPIRONICS V680",
+   "model": "RESPIRONICS V680",
+   "serial": "100231127",
+   "manufacturer": "Philips",
+   "country": "Mỹ",
+   "yearMade": 2018,
+   "year": "2018",
+   "bhytId": "2607202",
+   "uploadCode": "THO.1.100231127",
+   "inspection": null,
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    530
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở SERVO-AIR",
+   "model": "SERVO-AIR",
+   "serial": "14305",
+   "manufacturer": "Maquet",
+   "country": "Thụy Điển",
+   "yearMade": 2019,
+   "year": "2019",
+   "bhytId": "2607262",
+   "uploadCode": "THO.1.14305",
+   "inspection": null,
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    531
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở BiPAP STELLAR 100",
+   "model": "STELLAR 100",
+   "serial": "20091111111",
+   "manufacturer": "ResMed",
+   "country": "Úc",
+   "yearMade": 2019,
+   "year": "2019",
+   "bhytId": "2607379",
+   "uploadCode": "THO.1.20091111111",
+   "inspection": {
+    "number": "0327-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    532
+   ],
+   "sourceDept": "Khoa Nội hô hấp ( A2 )",
+   "department": "noi_ho_hap",
+   "name": "Máy thở BiPAP STELLAR 100",
+   "model": "STELLAR 100",
+   "serial": "20161180496",
+   "manufacturer": "ResMed",
+   "country": "Úc",
+   "yearMade": 2016,
+   "year": "2016",
+   "bhytId": "2607439",
+   "uploadCode": "THO.1.20161180496",
+   "inspection": null,
+   "funding": "Bệnh viện mua sắm",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    533
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở BiPAP STELLAR 100",
+   "model": "STELLAR 100",
+   "serial": "22181957751",
+   "manufacturer": "ResMed",
+   "country": "Úc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607442",
+   "uploadCode": "THO.1.22181957751",
+   "inspection": null,
+   "funding": "Bệnh viện mua sắm",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    534
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở EVITA 4",
+   "model": "EVITA 4",
+   "serial": "ASCB-0286",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2011,
+   "year": "2011",
+   "bhytId": "2606985",
+   "uploadCode": "THO.1.ASCB-0286",
+   "inspection": null,
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    535
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở SAVINA 300",
+   "model": "SAVINA 300",
+   "serial": "ASNB-0290",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2019,
+   "year": "2019",
+   "bhytId": "2607230",
+   "uploadCode": "THO.1.ASNB-0290",
+   "inspection": {
+    "number": "0323-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    539
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở SAVINA 300",
+   "model": "SAVINA 300",
+   "serial": "ASPB-0500",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607232",
+   "uploadCode": "THO.1.ASPB-0500",
+   "inspection": {
+    "number": "2081-25/MT/GCN",
+    "date": "03/12/2025",
+    "expiry": "30/11/2026"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    540,
+    642
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở SAVINA 300",
+   "model": "SAVINA 300",
+   "serial": "ASPH-0136",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2019,
+   "year": "2019",
+   "bhytId": "2607231",
+   "uploadCode": "THO.1.ASPH-0136",
+   "inspection": {
+    "number": "0322-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    543
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở AVEA",
+   "model": "AVEA",
+   "serial": "BKV01178",
+   "manufacturer": "CareFusion",
+   "country": "Mỹ",
+   "yearMade": 2019,
+   "year": "2019",
+   "bhytId": "2606942",
+   "uploadCode": "THO.1.BKV01178",
+   "inspection": {
+    "number": "0291-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "02/02/2027"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    544
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở AVEA",
+   "model": "AVEA",
+   "serial": "BKV01179",
+   "manufacturer": "CareFusion",
+   "country": "Mỹ",
+   "yearMade": 2019,
+   "year": "2019",
+   "bhytId": "2606944",
+   "uploadCode": "THO.1.BKV01179",
+   "inspection": {
+    "number": "0290-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "02/02/2027"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    547
+   ],
+   "sourceDept": "Khoa Tim mạch cấp cứu-can thiệp",
+   "department": "tim_mach_cc_ct",
+   "name": "Máy thở AVEA",
+   "model": "AVEA",
+   "serial": "BKV01182",
+   "manufacturer": "CareFusion",
+   "country": "Mỹ",
+   "yearMade": 2019,
+   "year": "2019",
+   "bhytId": "2606958",
+   "uploadCode": "THO.1.BKV01182",
+   "inspection": {
+    "number": "0336-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "08/02/2027"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    548,
+    633
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở NEUMOVENT ADVANCE",
+   "model": "NEUMOVENT ADVANCE",
+   "serial": "201049351081A1U",
+   "manufacturer": "Tecme",
+   "country": "Mỹ",
+   "yearMade": 2020,
+   "year": "2020",
+   "bhytId": "2606994",
+   "uploadCode": "THO.2.20 10 4 935 1081A1U",
+   "inspection": {
+    "number": "0294-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "02/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    549
+   ],
+   "sourceDept": "Khoa Nội hô hấp",
+   "department": "noi_ho_hap",
+   "name": "Máy thở HFNC AIRVO 2 HUMIDIFIER",
+   "model": "AIRVO 2 HUMIDIFIER",
+   "serial": "210528282120",
+   "manufacturer": "Fisher & Paykel",
+   "country": "New Zealand",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.210528282120",
+   "inspection": {
+    "number": "0289-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    550
+   ],
+   "sourceDept": "Khoa Nội hô hấp ( A2 )",
+   "department": "noi_ho_hap",
+   "name": "Máy thở BiPAP STELLAR 100",
+   "model": "STELLAR 100",
+   "serial": "22181441496",
+   "manufacturer": "ResMed",
+   "country": "Úc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607444",
+   "uploadCode": "THO.2.22181441496",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    551
+   ],
+   "sourceDept": "Cấp cứu",
+   "department": "cap_cuu",
+   "name": "Máy thở BiPAP STELLAR 100",
+   "model": "STELLAR 100",
+   "serial": "22181864464",
+   "manufacturer": "ResMed",
+   "country": "Mỹ",
+   "yearMade": 2020,
+   "year": "2020",
+   "bhytId": "2607440",
+   "uploadCode": "THO.2.22181864464",
+   "inspection": {
+    "number": "2080-25/MT/GCN",
+    "date": "03/12/2025",
+    "expiry": "30/11/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    552
+   ],
+   "sourceDept": "Cấp cứu",
+   "department": "cap_cuu",
+   "name": "Máy thở BiPAP STELLAR 100",
+   "model": "STELLAR 100",
+   "serial": "22181864497",
+   "manufacturer": "ResMed",
+   "country": "Mỹ",
+   "yearMade": 2020,
+   "year": "2020",
+   "bhytId": "2607441",
+   "uploadCode": "THO.2.22181864497",
+   "inspection": {
+    "number": "2080-25/MT/GCN",
+    "date": "03/12/2025",
+    "expiry": "30/11/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    553
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở BiPAP STELLAR 100",
+   "model": "STELLAR 100",
+   "serial": "22201303922",
+   "manufacturer": "ResMed",
+   "country": "Úc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607443",
+   "uploadCode": "THO.2.22201303922",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    555
+   ],
+   "sourceDept": "Cấp cứu",
+   "department": "cap_cuu",
+   "name": "Máy thở BENNETT 840",
+   "model": "BENNETT 840",
+   "serial": "3512210797",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2020,
+   "year": "2020",
+   "bhytId": "2606960",
+   "uploadCode": "THO.2.3512210797",
+   "inspection": {
+    "number": "0318-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "03/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    556
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở BENNETT 840",
+   "model": "BENNETT 840",
+   "serial": "3512211572",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606961",
+   "uploadCode": "THO.2.3512211572",
+   "inspection": {
+    "number": "0324-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    558
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2102140",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606995",
+   "uploadCode": "THO.2.35B2102140",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    560
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2102142",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606996",
+   "uploadCode": "THO.2.35B2102142",
+   "inspection": {
+    "number": "0293-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "02/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    563
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2102184",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606997",
+   "uploadCode": "THO.2.35B2102184",
+   "inspection": {
+    "number": "0337-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "09/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    570
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2102691",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606998",
+   "uploadCode": "THO.2.35B2102691",
+   "inspection": {
+    "number": "0339-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "09/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    574
+   ],
+   "sourceDept": "Hậu phẫu",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2103006",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607183",
+   "uploadCode": "THO.2.35B2103006",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    575
+   ],
+   "sourceDept": "Khoa Ngoại Thần kinh",
+   "department": "ngoai_than_kinh",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2103029",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607200",
+   "uploadCode": "THO.2.35B2103029",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    576
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2103030",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607191",
+   "uploadCode": "THO.2.35B2103030",
+   "inspection": {
+    "number": "0332-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "08/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    577
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2103041",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607192",
+   "uploadCode": "THO.2.35B2103041",
+   "inspection": {
+    "number": "0331-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "08/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    578
+   ],
+   "sourceDept": "Nhịp tim",
+   "department": "loan_nhip_tim",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2103280",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607201",
+   "uploadCode": "THO.2.35B2103280",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    581
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2103605",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607163",
+   "uploadCode": "THO.2.35B2103605",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    582
+   ],
+   "sourceDept": "Cấp cứu",
+   "department": "cap_cuu",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2104681",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607162",
+   "uploadCode": "THO.2.35B2104681",
+   "inspection": {
+    "number": "0317-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "03/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    583
+   ],
+   "sourceDept": "Cấp cứu",
+   "department": "cap_cuu",
+   "name": "Máy thở HF7",
+   "model": "HF7",
+   "serial": "73021080114",
+   "manufacturer": "Beyond",
+   "country": "Trung Quốc",
+   "yearMade": 2020,
+   "year": "2020",
+   "bhytId": "2606992",
+   "uploadCode": "THO.2.73021080114",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    585
+   ],
+   "sourceDept": "Cấp cứu",
+   "department": "cap_cuu",
+   "name": "Máy thở SAVINA 300",
+   "model": "SAVINA 300",
+   "serial": "ASPA-0741",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607259",
+   "uploadCode": "THO.2.ASPA-0741",
+   "inspection": {
+    "number": "0316-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "03/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    586
+   ],
+   "sourceDept": "Khoa Nội thận-Lọc máu",
+   "department": "noi_than_loc_mau",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPE-0216",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607224",
+   "uploadCode": "THO.2.ASPE-0216",
+   "inspection": {
+    "number": "0330-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "08/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    588
+   ],
+   "sourceDept": "Khoa Ngoại Thần kinh",
+   "department": "ngoai_than_kinh",
+   "name": "Máy thở EVITA V300",
+   "model": "EVITA V300",
+   "serial": "ASPJ-0020",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606989",
+   "uploadCode": "THO.2.ASPJ-0020",
+   "inspection": {
+    "number": "1452-25/MT/GCN",
+    "date": "18/09/2025",
+    "expiry": "15/09/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    590
+   ],
+   "sourceDept": "Khoa Ngoại Thần kinh",
+   "department": "ngoai_than_kinh",
+   "name": "Máy thở EVITA V300",
+   "model": "EVITA V300",
+   "serial": "ASPJ-0028",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606990",
+   "uploadCode": "THO.2.ASPJ-0028",
+   "inspection": {
+    "number": "1452-25/MT/GCN",
+    "date": "18/09/2025",
+    "expiry": "15/09/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    591
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở EVITA V300",
+   "model": "EVITA V300",
+   "serial": "ASPJ-0029",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.ASPJ-0029",
+   "inspection": {
+    "number": "0333-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "08/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    592
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở EVITA V300",
+   "model": "EVITA V300",
+   "serial": "ASPJ-0033",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606988",
+   "uploadCode": "THO.2.ASPJ-0033",
+   "inspection": {
+    "number": "2076-25/MT/GCN",
+    "date": "03/12/2025",
+    "expiry": "30/11/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    593
+   ],
+   "sourceDept": "Khoa Ngoại Thần kinh",
+   "department": "ngoai_than_kinh",
+   "name": "Máy thở EVITA V300",
+   "model": "EVITA V300",
+   "serial": "ASPJ-0048",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606991",
+   "uploadCode": "THO.2.ASPJ-0048",
+   "inspection": {
+    "number": "1448-25/MT/GCN",
+    "date": "18/09/2025",
+    "expiry": "15/09/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    594
+   ],
+   "sourceDept": "Cấp cứu",
+   "department": "cap_cuu",
+   "name": "Máy thở SAVINA 300",
+   "model": "SAVINA 300",
+   "serial": "ASPJ-0550",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607260",
+   "uploadCode": "THO.2.ASPJ-0550",
+   "inspection": {
+    "number": "0315-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "03/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    595
+   ],
+   "sourceDept": "Khoa Nội hô hấp ( A2 )",
+   "department": "noi_ho_hap",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPH-0118",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607223",
+   "uploadCode": "THO.2.ASPH -0118",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    597
+   ],
+   "sourceDept": "Nội hô hấp",
+   "department": "noi_ho_hap",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPH-0130",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.ASPH-0130",
+   "inspection": {
+    "number": "0320-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    598
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPH-0131",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607225",
+   "uploadCode": "THO.2.ASPH-0131",
+   "inspection": {
+    "number": "2079-25/MT/GCN",
+    "date": "03/12/2025",
+    "expiry": "30/11/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    601
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPH-0143",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607228",
+   "uploadCode": "THO.2.ASPH-0143",
+   "inspection": {
+    "number": "2077-25/MT/GCN",
+    "date": "03/12/2025",
+    "expiry": "30/11/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    602
+   ],
+   "sourceDept": "Khoa Nội Điều trị theo yêu cầu ( THB1)",
+   "department": "noi_dieu_tri_yc",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPH-0144",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607229",
+   "uploadCode": "THO.2.ASPH-0144",
+   "inspection": {
+    "number": "2078-25/MT/GCN",
+    "date": "03/12/2025",
+    "expiry": "30/11/2026"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    604
+   ],
+   "sourceDept": "Khoa Nội hô hấp ( A2 )",
+   "department": "noi_ho_hap",
+   "name": "Máy thở MTV 1000",
+   "model": "MTV 1000",
+   "serial": "MTV1KTY1E0507",
+   "manufacturer": "MEK",
+   "country": "Hàn Quốc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2606993",
+   "uploadCode": "THO.2.MTV1KTY1E0507",
+   "inspection": {
+    "number": "0321-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    605
+   ],
+   "sourceDept": "Khoa Nội hô hấp ( A2 )",
+   "department": "noi_ho_hap",
+   "name": "Máy thở VH-830",
+   "model": "VH-830",
+   "serial": "V20461334",
+   "manufacturer": "Yuwell",
+   "country": "Trung Quốc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607460",
+   "uploadCode": "THO.2.V20461334",
+   "inspection": {
+    "number": "0288-26/MT/GCN",
+    "date": "13/02/2027",
+    "expiry": "03/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    606
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở VH-830",
+   "model": "VH-830",
+   "serial": "V20502250",
+   "manufacturer": "Yuwell",
+   "country": "Trung Quốc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607457",
+   "uploadCode": "THO.2.V20502250",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    607
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở VH-830",
+   "model": "VH-830",
+   "serial": "V20502373",
+   "manufacturer": "Yuwell",
+   "country": "Trung Quốc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607458",
+   "uploadCode": "THO.2.V20502373",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    608
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở VH-830",
+   "model": "VH-830",
+   "serial": "V20504334",
+   "manufacturer": "Yuwell",
+   "country": "Trung Quốc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607459",
+   "uploadCode": "THO.2.V20504334",
+   "inspection": null,
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    609
+   ],
+   "sourceDept": "Khoa Nội thận-Lọc máu",
+   "department": "noi_than_loc_mau",
+   "name": "Máy thở YH-830",
+   "model": "YH-830",
+   "serial": "V20504427",
+   "manufacturer": "Yuwell",
+   "country": "Trung Quốc",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": "2607477",
+   "uploadCode": "THO.2.V20504427",
+   "inspection": {
+    "number": "0287-26/MT/GCN",
+    "date": "13/02/2027",
+    "expiry": "03/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "lowflow"
+  },
+  {
+   "excelRows": [
+    635
+   ],
+   "sourceDept": "Nội thần kinh",
+   "department": "noi_than_kinh",
+   "name": "Máy thở SAVINA 300",
+   "model": "SAVINA 300",
+   "serial": "ASPJ-0052",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.ASPJ-0052",
+   "inspection": {
+    "number": "0340-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "09/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    636
+   ],
+   "sourceDept": "Nội thần kinh",
+   "department": "noi_than_kinh",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPE-0222",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.ASPE-0222",
+   "inspection": {
+    "number": "0341-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "09/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    637
+   ],
+   "sourceDept": "TMCCCT",
+   "department": "tim_mach_cc_ct",
+   "name": "Máy thở ELISA 500",
+   "model": "ELISA 500",
+   "serial": "05211611",
+   "manufacturer": "Löwenstein Medical",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.1.05211611",
+   "inspection": {
+    "number": "0335-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "08/02/2027"
+   },
+   "funding": "Bệnh viện mua sắm",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    638
+   ],
+   "sourceDept": "TMCCCT",
+   "department": "tim_mach_cc_ct",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2105017",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.35B2105017",
+   "inspection": {
+    "number": "0334-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "08/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    639
+   ],
+   "sourceDept": "ĐTCBCC",
+   "department": "dieu_tri_cbcc",
+   "name": "Máy thở SAVINA",
+   "model": "SAVINA",
+   "serial": "ASPH-0124",
+   "manufacturer": "Dräger",
+   "country": "Đức",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.ASPH-0124",
+   "inspection": {
+    "number": "0325-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "04/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  },
+  {
+   "excelRows": [
+    640
+   ],
+   "sourceDept": "PTGMHS",
+   "department": "phau_thuat_gmhs",
+   "name": "Máy thở PURITAN BENNETT 980",
+   "model": "PURITAN BENNETT 980",
+   "serial": "35B2103016",
+   "manufacturer": "Covidien",
+   "country": "Mỹ",
+   "yearMade": 2021,
+   "year": "2021",
+   "bhytId": null,
+   "uploadCode": "THO.2.35B2103016",
+   "inspection": {
+    "number": "0292-26/MT/GCN",
+    "date": "13/02/2026",
+    "expiry": "02/02/2027"
+   },
+   "funding": "Được tặng/ Máy đặt",
+   "type": "invasive"
+  }
+ ]
+}

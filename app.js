@@ -2750,9 +2750,9 @@ function renderDuCalendar() {
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.dataset.date = day.date;
-        cell.title = fmtFullDate(day.date) + (recorded ? (day.backfilled ? ' — đã ghi bù' : ' — đã ghi') : (isMissing ? ' — CHƯA GHI, bấm để ghi bù' : ''));
+        cell.title = fmtFullDate(day.date) + (recorded ? (day.estimated ? ' — số ƯỚC TÍNH, bấm để nhập số thực tế' : (day.backfilled ? ' — đã ghi bù' : ' — đã ghi')) : (isMissing ? ' — CHƯA GHI, bấm để ghi bù' : ''));
         cell.className = 'du-cell' +
-            (recorded ? (day.backfilled ? ' backfilled' : ' logged') : '') +
+            (recorded ? (day.estimated ? ' estimated' : (day.backfilled ? ' backfilled' : ' logged')) : '') +
             (isMissing ? ' missing' : '') + (isToday ? ' today' : '') + (isToday && !recorded ? ' pending' : '') +
             (day.date === du.selected ? ' selected' : '');
         cell.innerHTML = `<span class="du-day">${parseInt(parts[2], 10)}</span><span class="du-val">${val}</span>`;
@@ -2775,6 +2775,7 @@ function updateDuEditor() {
     const recorded = day.hours !== null;
     let tag = '';
     if (isToday) tag = '<span class="tag now">Hôm nay</span>';
+    else if (recorded && day.estimated) tag = '<span class="tag est">Số ước tính</span>';
     else if (recorded) tag = day.backfilled ? '<span class="tag back">Đã ghi bù</span>' : '<span class="tag back">Đã ghi</span>';
     else tag = '<span class="tag miss">Chưa ghi</span>';
     document.getElementById('duSelectedLabel').innerHTML = `${fmtFullDate(du.selected)} ${tag}`;
@@ -2782,7 +2783,9 @@ function updateDuEditor() {
     const note = document.getElementById('duNote');
     if (!isToday) {
         note.className = 'du-note backfill';
-        note.textContent = `Bạn đang GHI BÙ cho ngày đã qua (${fmtDM(du.selected)}).` + (day.loggedBy ? ` Lần ghi trước bởi: ${day.loggedBy}.` : '');
+        note.textContent = day.estimated
+            ? `Ngày ${fmtDM(du.selected)} đang là số ƯỚC TÍNH (${day.hours} giờ) do hệ thống điền. Nếu Khoa có số liệu thực tế, hãy kéo thanh và lưu để thay thế.`
+            : `Bạn đang GHI BÙ cho ngày đã qua (${fmtDM(du.selected)}).` + (day.loggedBy ? ` Lần ghi trước bởi: ${day.loggedBy}.` : '');
     } else {
         note.className = 'du-note';
         note.textContent = 'Kéo thanh để chọn số giờ máy hoạt động hôm nay.';
@@ -2923,6 +2926,7 @@ async function applyDuBulk() {
         if (data.skippedExisting) notes.push(`${data.skippedExisting} ô đã có số liệu sẽ được giữ nguyên`);
         if (data.skippedBeforeCreation) notes.push(`${data.skippedBeforeCreation} ô trước ngày thiết bị được thêm vào hệ thống sẽ bỏ qua`);
         if (data.overwrittenDays) notes.push(`<b>${data.overwrittenDays}</b> ngày đã có số liệu sẽ bị GHI ĐÈ`);
+        if (data.replacedEstimates) notes.push(`${data.replacedEstimates} ngày đang là số ƯỚC TÍNH sẽ được thay bằng số liệu thực tế`);
         const confirm = await Swal.fire({
             title: 'Xác nhận ghi hàng loạt?',
             html: `Ghi <b>${data.daysWritten}</b> ngày, mỗi ngày <b>${hours} giờ</b>, từ ${fmtFullDate(from).split(', ').pop()} đến ${fmtFullDate(to).split(', ').pop()}` +
@@ -3780,7 +3784,7 @@ function renderGroupList() {
         items.map(it => {
             const idx = gu.items.indexOf(it);
             const disabled = it.locked ? ' disabled' : '';
-            const existing = it.hours === null ? '<span class="muted">Chưa ghi</span>' : `<b>${fmtNum(it.hours)}h</b>${it.backfilled ? ' <span class="backfill-tag">bù</span>' : ''}`;
+            const existing = it.hours === null ? '<span class="muted">Chưa ghi</span>' : `<b>${fmtNum(it.hours)}h</b>${it.estimated ? ' <span class="est-tag" title="Số ước tính, sẽ được thay khi Khoa ghi">ước tính</span>' : (it.backfilled ? ' <span class="backfill-tag">bù</span>' : '')}`;
             return `<tr class="${it.locked ? 'locked' : (!it.checked ? 'excluded' : '')}">
                 <td class="c"><input type="checkbox" class="gu-check" data-i="${idx}"${it.checked ? ' checked' : ''}${disabled} aria-label="Ghi cho ${escapeHtml(it.name)}"></td>
                 <td><div class="gu-name">${escapeHtml(it.name)}</div><div class="gu-sub">${escapeHtml(it.serial)}${it.locked ? ' · <i class="fas fa-lock"></i> Ngừng hoạt động – tạm khóa' : ''}${it.beforeCreation && oneDay ? ' · thêm vào hệ thống sau ngày này' : ''}</div></td>
@@ -3845,6 +3849,7 @@ async function saveGroupUsage() {
         if (customCount) notes.push(`${customCount} máy dùng giờ riêng`);
         if (data.skippedExisting) notes.push(`${data.skippedExisting} ô đã có số liệu được giữ nguyên`);
         if (data.overwrittenDays) notes.push(`<b>${data.overwrittenDays}</b> ô đã có số liệu sẽ bị ghi đè`);
+        if (data.replacedEstimates) notes.push(`${data.replacedEstimates} ô đang là số ƯỚC TÍNH sẽ được thay bằng số liệu thực tế`);
         if (data.skippedBeforeCreation) notes.push(`${data.skippedBeforeCreation} ô trước ngày thiết bị được thêm vào hệ thống bỏ qua`);
         const confirm = await Swal.fire({
             title: 'Xác nhận ghi theo nhóm?',
@@ -4021,7 +4026,7 @@ function renderUsageReport() {
     const d = urLast, s = d.summary;
     const showDept = d.dept === 'all';
     document.getElementById('urKpis').innerHTML = `
-        <div class="stat-card total"><h3>Tổng giờ sử dụng</h3><div class="value">${fmtNum(s.totalHours)}<small> giờ</small></div><p class="kpi-sub">${fmtVNDate(d.from)} – ${fmtVNDate(d.to)}</p></div>
+        <div class="stat-card total"><h3>Tổng giờ sử dụng</h3><div class="value">${fmtNum(s.totalHours)}<small> giờ</small></div><p class="kpi-sub">${fmtVNDate(d.from)} – ${fmtVNDate(d.to)}${s.estimatedHours ? `<br><span class="est-tag">trong đó ${fmtNum(s.estimatedHours)} giờ ước tính</span>` : ''}</p></div>
         <div class="stat-card active"><h3>Số thiết bị</h3><div class="value">${fmtNum(s.devices)}</div><p class="kpi-sub">trong phạm vi lọc</p></div>
         <div class="stat-card maintenance"><h3>TB giờ / máy / ngày</h3><div class="value">${fmtNum(s.avgPerLoggedDay)}<small> giờ</small></div><p class="kpi-sub">≈ ${fmtNum(s.avgPerLoggedDay / d.ratedHoursPerDay * 100)}% công suất ${d.ratedHoursPerDay}h</p></div>
         <div class="stat-card ${s.coveragePercent < 70 ? 'inactive' : 'active'}"><h3>Độ đầy đủ dữ liệu</h3><div class="value">${s.coveragePercent}%</div><p class="kpi-sub">${fmtNum(s.loggedDeviceDays)}/${fmtNum(s.expectedDeviceDays)} máy-ngày đã ghi</p></div>`;
@@ -4065,7 +4070,7 @@ function renderUsageReport() {
     // Bảng theo thiết bị
     document.getElementById('urDevTable').innerHTML = `<thead><tr><th>Thiết bị</th>${showDept ? '<th>Khoa</th>' : ''}<th class="num">Tổng giờ</th><th class="num">Ngày có ghi</th><th class="num">Ngày thiếu</th><th class="num">TB giờ/ngày</th><th class="num">Hiệu suất</th></tr></thead><tbody>${
         d.devices.map(v => `<tr><td><div class="gu-name">${escapeHtml(v.name)}</div><div class="gu-sub">${escapeHtml(v.serial)} ${categoryTag(v.categoryKey)}${v.status === 'inactive' ? ' <span class="status inactive">Ngừng HĐ</span>' : ''}</div></td>${
-            showDept ? `<td>${escapeHtml(v.departmentName)}</td>` : ''}<td class="num"><b>${fmtNum(v.total)}</b></td><td class="num">${v.loggedDays}/${v.expectedDays}</td><td class="num">${v.missingDays ? `<span class="bad">${v.missingDays}</span>` : '0'}</td><td class="num">${fmtNum(v.avgPerLoggedDay)}</td><td class="num">${effCell(v.efficiencyPercent)}</td></tr>`).join('')
+            showDept ? `<td>${escapeHtml(v.departmentName)}</td>` : ''}<td class="num"><b>${fmtNum(v.total)}</b>${v.estimatedTotal ? `<div class="gu-sub est-text" title="Số giờ ước tính trong tổng">ước tính ${fmtNum(v.estimatedTotal)}</div>` : ''}</td><td class="num">${v.loggedDays}/${v.expectedDays}</td><td class="num">${v.missingDays ? `<span class="bad">${v.missingDays}</span>` : '0'}</td><td class="num">${fmtNum(v.avgPerLoggedDay)}</td><td class="num">${effCell(v.efficiencyPercent)}</td></tr>`).join('')
         || `<tr><td colspan="${showDept ? 7 : 6}" style="text-align:center">Không có thiết bị nào phù hợp.</td></tr>`
     }</tbody>`;
 
@@ -4316,6 +4321,90 @@ function progressDone() {
         topProgress.timer = setTimeout(() => { topProgress.el.className = ''; }, 450);
     }
 }
+
+// =====================================================================
+// BÁO CÁO EXCEL NỘP LÃNH ĐẠO (mặc định: máy thở) — dùng xlsx-writer.js + usage-report-xlsx.js
+// =====================================================================
+function rpPresetRange(preset) {
+    const t = vnTodayStr();
+    const y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7));
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const lastDay = (yy, mm) => `${yy}-${pad2(mm)}-${pad2(new Date(Date.UTC(yy, mm, 0)).getUTCDate())}`;
+    const clamp = (d) => (d > t ? t : d);
+    const q = Math.floor((m - 1) / 3);
+    switch (preset) {
+        case 'thisMonth': return [`${y}-${pad2(m)}-01`, t];
+        case 'lastMonth': { const yy = m === 1 ? y - 1 : y, mm = m === 1 ? 12 : m - 1; return [`${yy}-${pad2(mm)}-01`, lastDay(yy, mm)]; }
+        case 'thisQuarter': return [`${y}-${pad2(q * 3 + 1)}-01`, t];
+        case 'lastQuarter': { const yy = q === 0 ? y - 1 : y, qq = q === 0 ? 3 : q - 1; return [`${yy}-${pad2(qq * 3 + 1)}-01`, lastDay(yy, qq * 3 + 3)]; }
+        case 'half1': return [`${y}-01-01`, clamp(`${y}-06-30`)];
+        case 'thisYear': return [`${y}-01-01`, t];
+        default: return null;
+    }
+}
+
+function openReportModal() {
+    const cat = document.getElementById('rpCategory');
+    if (!cat.options.length) {
+        cat.innerHTML = equipmentCategories.filter(c => c.key !== 'khac').map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`).join('');
+        cat.value = 'may_tho';
+    }
+    const deptSel = document.getElementById('rpDept');
+    if (userProfile.role === 'user') document.getElementById('rpDeptWrap').style.display = 'none';
+    else if (!deptSel.options.length) fillDeptSelect(deptSel, { includeAll: true, value: 'all' });
+    const [f, t] = rpPresetRange(document.getElementById('rpPreset').value) || rpPresetRange('thisYear');
+    document.getElementById('rpFrom').value = f; document.getElementById('rpTo').value = t;
+    ['rpFrom', 'rpTo'].forEach(id => { document.getElementById(id).max = vnTodayStr(); });
+    document.getElementById('reportModal').style.display = 'flex';
+}
+function closeReportModal() { document.getElementById('reportModal').style.display = 'none'; }
+
+async function exportLeadershipReport() {
+    const from = document.getElementById('rpFrom').value, to = document.getElementById('rpTo').value;
+    if (!from || !to || from > to) { Swal.fire('Kỳ báo cáo chưa đúng', 'Vui lòng chọn "Từ ngày" trước hoặc bằng "Đến ngày".', 'warning'); return; }
+    if (typeof JSZip === 'undefined' || typeof MiniXlsx === 'undefined' || typeof UsageReportXlsx === 'undefined') {
+        Swal.fire('Thiếu thư viện', 'Không tải được thư viện tạo file Excel. Vui lòng tải lại trang (Ctrl+F5) rồi thử lại.', 'error'); return;
+    }
+    const params = new URLSearchParams({ from, to, category: document.getElementById('rpCategory').value });
+    if (userProfile.role !== 'user') params.set('dept', document.getElementById('rpDept').value);
+    const btn = document.getElementById('rpExportBtn');
+    btn.disabled = true;
+    const oldHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lập báo cáo...';
+    try {
+        const res = await fetchWithAuth(`${API_BASE_URL}/api/usage/category-report?${params}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Không lấy được dữ liệu báo cáo.');
+        if (!data.devices || !data.devices.length) {
+            Swal.fire('Không có thiết bị', `Không có ${data.category ? data.category.label.toLowerCase() : 'thiết bị'} nào trong phạm vi đã chọn.`, 'info'); return;
+        }
+        const wb = UsageReportXlsx.build(data, MiniXlsx);
+        const blob = await wb.generate(JSZip, 'blob');
+        const slug = (s) => normalizeVN(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const name = `Bao-cao-su-dung-${slug(data.category.label)}_${slug(data.scopeName)}_${data.from}_${data.to}.xlsx`;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        showToast(`Đã xuất báo cáo ${data.devices.length} thiết bị.`);
+        closeReportModal();
+    } catch (error) {
+        handleApiError(error, 'Xuất báo cáo Excel');
+    } finally {
+        btn.disabled = false; btn.innerHTML = oldHtml;
+    }
+}
+
+document.getElementById('urReportBtn').addEventListener('click', openReportModal);
+document.getElementById('rpPreset').addEventListener('change', (e) => {
+    const r = rpPresetRange(e.target.value);
+    if (r) { document.getElementById('rpFrom').value = r[0]; document.getElementById('rpTo').value = r[1]; }
+});
+['rpFrom', 'rpTo'].forEach(id => document.getElementById(id).addEventListener('change', () => { document.getElementById('rpPreset').value = 'custom'; }));
+document.getElementById('rpExportBtn').addEventListener('click', exportLeadershipReport);
+document.getElementById('rpCancelBtn').addEventListener('click', closeReportModal);
+document.getElementById('closeReportModalBtn').addEventListener('click', closeReportModal);
+document.getElementById('reportModal').addEventListener('click', (e) => { if (e.target.id === 'reportModal') closeReportModal(); });
 
         checkAuth();
     });

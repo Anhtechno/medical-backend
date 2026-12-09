@@ -35,7 +35,7 @@ function parseHours(hours) {
 }
 
 function newSummary() {
-    return { devices: 0, newDays: 0, overwrittenDays: 0, skippedExisting: 0, skippedBeforeCreation: 0 };
+    return { devices: 0, newDays: 0, overwrittenDays: 0, replacedEstimates: 0, skippedExisting: 0, skippedBeforeCreation: 0 };
 }
 
 // Ghi `value` giờ cho thiết bị `eq` vào các ngày `dates`.
@@ -53,16 +53,20 @@ function fillDevice(eq, dates, value, { overwrite = false, dryRun = false, usern
     for (const date of dates) {
         if (date < created) { summary.skippedBeforeCreation++; continue; }
         const existing = byDate.get(date);
-        if (existing && !overwrite) { summary.skippedExisting++; continue; }
+        // Số ƯỚC TÍNH luôn được thay bằng số liệu Khoa nhập; số liệu thật chỉ bị thay khi chọn "ghi đè"
+        if (existing && !overwrite && !existing.estimated) { summary.skippedExisting++; continue; }
+        const wasEstimate = !!(existing && existing.estimated);
         if (!dryRun) {
             if (existing) {
                 existing.hours = value; existing.backfilled = date < today;
-                existing.loggedBy = username; existing.loggedAt = now;
+                existing.loggedBy = username; existing.loggedAt = now; existing.estimated = false;
             } else {
-                eq.usageHistory.push({ date, hours: value, backfilled: date < today, loggedBy: username, loggedAt: now });
+                eq.usageHistory.push({ date, hours: value, backfilled: date < today, loggedBy: username, loggedAt: now, estimated: false });
             }
         }
-        if (existing) summary.overwrittenDays++; else summary.newDays++;
+        if (wasEstimate) summary.replacedEstimates++;
+        else if (existing) summary.overwrittenDays++;
+        else summary.newDays++;
         latest = date;
     }
     if (!dryRun && latest) {

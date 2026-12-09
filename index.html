@@ -394,6 +394,7 @@
                             <div class="header-actions">
                                 <button class="action-button" id="urGroupBtn"><i class="fas fa-layer-group"></i> Ghi giờ theo nhóm</button>
                                 <button class="action-button" id="urExportBtn" style="background-color: var(--success-color);"><i class="fas fa-file-excel"></i> Xuất Excel</button>
+                                <button class="action-button" id="urReportBtn" style="background-color: #0f766e;"><i class="fas fa-file-contract"></i> Báo cáo nộp lãnh đạo</button>
                             </div>
                         </div>
                         <div class="ur-filters">
@@ -575,6 +576,40 @@
 
 
         <!-- Chi tiết một nhóm thiết bị (từ màn hình Thống kê) -->
+        <!-- Báo cáo Excel nộp lãnh đạo (máy thở / nhóm thiết bị) -->
+        <div class="modal" id="reportModal">
+            <div class="modal-content" style="max-width: 640px;">
+                <div class="modal-header">
+                    <h2><i class="fas fa-file-contract"></i> Báo cáo sử dụng thiết bị (Excel)</h2>
+                    <button class="close-btn" id="closeReportModalBtn">×</button>
+                </div>
+                <p class="gu-intro">File Excel gồm 7 trang: <b>Tổng quan</b> (chỉ số chính, 4 biểu đồ, chỗ ký), <b>Theo khoa</b>, <b>Theo tháng</b>, <b>Theo máy</b> (có kiểm định), <b>Máy × Tháng</b>, <b>Nhật ký theo ngày</b> và <b>Phương pháp</b>. Giờ Khoa ghi thực tế và giờ ước tính được tách riêng.</p>
+                <div class="gu-grid">
+                    <label>Nhóm thiết bị<select id="rpCategory"></select></label>
+                    <label id="rpDeptWrap">Phạm vi<select id="rpDept"></select></label>
+                </div>
+                <div class="gu-grid">
+                    <label>Kỳ báo cáo
+                        <select id="rpPreset">
+                            <option value="thisMonth">Tháng này</option>
+                            <option value="lastMonth">Tháng trước</option>
+                            <option value="thisQuarter">Quý này</option>
+                            <option value="lastQuarter">Quý trước</option>
+                            <option value="half1">6 tháng đầu năm</option>
+                            <option value="thisYear" selected>Từ đầu năm đến nay</option>
+                            <option value="custom">Tùy chọn...</option>
+                        </select>
+                    </label>
+                    <label>Từ ngày<input type="date" id="rpFrom"></label>
+                    <label>Đến ngày<input type="date" id="rpTo"></label>
+                </div>
+                <div class="du-bulk-actions">
+                    <button type="button" class="cancel-btn" id="rpCancelBtn">Hủy</button>
+                    <button type="button" class="save-btn" id="rpExportBtn"><i class="fas fa-file-excel"></i> Xuất file Excel</button>
+                </div>
+            </div>
+        </div>
+
         <div class="modal" id="statsDetailModal">
             <div class="modal-content" style="max-width: 860px;">
                 <div class="modal-header">
@@ -689,6 +724,7 @@
                 <div class="du-legend">
                     <span><i class="du-dot logged"></i> Đã ghi</span>
                     <span><i class="du-dot backfilled"></i> Ghi bù</span>
+                    <span><i class="du-dot estimated"></i> Ước tính</span>
                     <span><i class="du-dot missing"></i> Chưa ghi — bấm để ghi bù</span>
                     <span><i class="du-dot today"></i> Hôm nay</span>
                 </div>
@@ -740,6 +776,9 @@
         </button>
     </div>
     
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="xlsx-writer.js"></script>
+<script src="usage-report-xlsx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
